@@ -6,15 +6,21 @@ class FakeKodi:
     def __init__(self, info=None, vis=None):
         self.info = dict(info or {})
         self.vis = dict(vis or {})
+        self.info_calls = 0
+        self.vis_calls = 0
 
     def get_info_label(self, label: str) -> str:
+        self.info_calls += 1
         return self.info.get(label, "")
 
     def get_cond_visibility(self, cond: str) -> bool:
+        self.vis_calls += 1
+        if " | " in cond:
+            return any(bool(self.vis.get(part.strip(), False)) for part in cond.split(" | "))
         return bool(self.vis.get(cond, False))
 
 
-def test_window_and_focus_deduplication():
+def test_window_and_focus_deduplication_and_fast_path():
     kodi = FakeKodi(
         info={
             "System.CurrentWindow": "Home",
@@ -28,8 +34,14 @@ def test_window_and_focus_deduplication():
     reader = KodiReader(kodi, lambda t, interrupt=True: spoken.append((t, interrupt)), ReaderSettings())
 
     reader.poll()
-    reader.poll()  # duplicate tick should not re-speak
     assert spoken == [("Home, Movies, 1 of 8", True)]
+
+    kodi.info_calls = 0
+    kodi.vis_calls = 0
+    reader.poll()  # idle fast-path tick
+    assert len(spoken) == 1
+    assert kodi.info_calls == 5
+    assert kodi.vis_calls == 1
 
     kodi.info["ListItem.Label"] = "TV shows"
     kodi.info["Container.CurrentItem"] = "2"
@@ -54,11 +66,44 @@ def test_yesno_dialog_reads_heading_and_body():
     assert spoken == [("Confirm uninstall, Remove this add-on?, YesNo, Yes", True)]
 
 
+def test_dialog_fallback_title_when_label_missing():
+    kodi = FakeKodi(
+        info={
+            "System.CurrentWindow": "ContextMenu",
+            "System.CurrentControl": "Play from here",
+            "System.CurrentControlID": "1001",
+        },
+        vis={"Window.IsActive(contextmenu)": True},
+    )
+    spoken = []
+    reader = KodiReader(kodi, lambda t, interrupt=True: spoken.append((t, interrupt)), ReaderSettings())
+    reader.poll()
+    assert spoken == [("Context menu, ContextMenu, Play from here", True)]
+
+
+def test_slider_dialog_announces_heading_and_updates():
+    kodi = FakeKodi(
+        info={
+            "Control.GetLabel(10)": "Volume offset",
+            "Control.GetLabel(11)": "10 dB",
+        },
+        vis={"Window.IsActive(sliderdialog)": True},
+    )
+    spoken = []
+    reader = KodiReader(kodi, lambda t, interrupt=True: spoken.append((t, interrupt)), ReaderSettings())
+    reader.poll()
+    assert spoken == [("Volume offset, 10 dB", True)]
+
+    kodi.info["Control.GetLabel(11)"] = "12 dB"
+    reader.poll()
+    assert spoken[-1] == ("12 dB", True)
+
+
 def test_notification_is_non_interrupting():
     kodi = FakeKodi(
         info={
             "Control.GetLabel(401)": "Add-on updated",
-            "Control.GetLabel(402)": "Installed v1.0.0",
+            "Control.GetLabel(402)": "Installed v1.1.0",
         },
         vis={"Window.IsActive(notification)": True},
     )
@@ -66,14 +111,16 @@ def test_notification_is_non_interrupting():
     reader = KodiReader(kodi, lambda t, interrupt=True: spoken.append((t, interrupt)), ReaderSettings())
     reader.poll()
     reader.poll()
-    assert spoken == [("Notification, Add-on updated, Installed v1.0.0", False)]
+    assert spoken == [("Notification, Add-on updated, Installed v1.1.0", False)]
 
 
-def test_virtual_keyboard_echoes_and_masks_passwords():
+def test_virtual_keyboard_echoes_keys_and_masks_passwords():
     kodi = FakeKodi(
         info={
             "Control.GetLabel(311)": "Enter search",
             "Control.GetLabel(312)": "a",
+            "System.CurrentControl": "a",
+            "System.CurrentControlID": "10",
         },
         vis={"Window.IsActive(virtualkeyboard)": True},
     )
@@ -89,6 +136,12 @@ def test_virtual_keyboard_echoes_and_masks_passwords():
     kodi.info["Control.GetLabel(312)"] = "****"
     reader.poll()
     assert spoken[-1] == ("star", True)
+
+    # Moving to another key without editing text speaks the key
+    kodi.info["System.CurrentControl"] = "Done"
+    kodi.info["System.CurrentControlID"] = "300"
+    reader.poll()
+    assert spoken[-1] == ("Done", True)
 
 
 def test_progress_dialog_respects_interval():
@@ -121,14 +174,18 @@ def test_progress_dialog_respects_interval():
     assert spoken[-1] == ("Scanning library, Movies, 30 percent", False)
 
 
-def test_playback_and_extra_info():
+def test_playback_seek_and_extra_info():
     kodi = FakeKodi(
         info={
             "Player.Title": "Big Buck Bunny",
             "Player.Time": "01:10",
             "Player.Duration": "09:56",
             "ListItem.Label": "Big Buck Bunny",
+            "ListItem.TVShowTitle": "Sample Show",
+            "ListItem.Season": "2",
+            "ListItem.Episode": "4",
             "ListItem.Year": "2008",
+            "ListItem.PlayCount": "1",
             "ListItem.Plot": "A giant rabbit.",
         },
         vis={"Player.HasMedia": True, "Player.Playing": True},
@@ -138,11 +195,32 @@ def test_playback_and_extra_info():
     reader.poll()
     assert spoken == [("Playing, Big Buck Bunny", False)]
 
+    kodi.vis["Player.Seeking"] = True
+    reader.poll()
+    assert spoken[-1] == ("Seeking 01:10", True)
+
     reader.announce_playback_status()
     assert spoken[-1] == ("Playing, Big Buck Bunny, 01:10 of 09:56", True)
 
     reader.announce_extra_info()
-    assert spoken[-1] == ("Big Buck Bunny, 2008, A giant rabbit.", True)
+    assert spoken[-1] == ("Big Buck Bunny, Sample Show, Season 2, Episode 4, 2008, A giant rabbit.", True)
+
+
+def test_item_state_watched_and_broken():
+    kodi = FakeKodi(
+        info={
+            "System.CurrentWindow": "Add-ons",
+            "ListItem.Label": "Old Plugin",
+            "ListItem.Property(Addon.Broken)": "Incompatible",
+            "ListItem.PlayCount": "2",
+            "Container.CurrentItem": "1",
+            "Container.NumItems": "3",
+        }
+    )
+    spoken = []
+    reader = KodiReader(kodi, lambda t, interrupt=True: spoken.append((t, interrupt)), ReaderSettings())
+    reader.poll()
+    assert spoken == [("Add-ons, Old Plugin, Broken, Watched, 1 of 3", True)]
 
 
 def test_disabled_reader_emits_nothing():

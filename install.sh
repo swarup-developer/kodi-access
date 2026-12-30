@@ -49,11 +49,14 @@ conn = sqlite3.connect(db_path)
 now = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 row = conn.execute("SELECT id FROM installed WHERE addonID = ?", ("service.kodi.orca",)).fetchone()
 if row:
-    conn.execute("UPDATE installed SET enabled = 1, lastUpdated = ? WHERE addonID = ?", (now, "service.kodi.orca"))
+    conn.execute(
+        "UPDATE installed SET enabled = 1, disabledReason = 0, lastUpdated = ? WHERE addonID = ?",
+        (now, "service.kodi.orca"),
+    )
 else:
     conn.execute(
-        "INSERT INTO installed (addonID, enabled, installDate, lastUpdated, lastUsed, origin) VALUES (?, 1, ?, ?, ?, ?)",
-        ("service.kodi.orca", now, now, now, ""),
+        "INSERT INTO installed (addonID, enabled, installDate, lastUpdated, lastUsed, origin, disabledReason) VALUES (?, 1, ?, ?, ?, '', 0)",
+        ("service.kodi.orca", now, now, now),
     )
 conn.commit()
 conn.close()
@@ -62,15 +65,32 @@ PY
 
 if [[ "$DISABLE_OLD" -eq 1 ]]; then
   python3 - <<'PY'
-import os, sqlite3
+import os, re, sqlite3
 
 db_path = os.path.expanduser("~/.kodi/userdata/Database/Addons33.db")
 if os.path.isfile(db_path):
     conn = sqlite3.connect(db_path)
-    conn.execute("UPDATE installed SET enabled = 0 WHERE addonID = ?", ("service.kodi.tts",))
+    conn.execute(
+        "UPDATE installed SET enabled = 0, disabledReason = 1 WHERE addonID = ?",
+        ("service.kodi.tts",),
+    )
     conn.commit()
     conn.close()
-    print("Disabled legacy service.kodi.tts in Addons33.db")
+    print("Disabled legacy service.kodi.tts in Addons33.db (disabledReason=1)")
+
+tts_settings = os.path.expanduser("~/.kodi/userdata/addon_data/service.kodi.tts/settings.xml")
+if os.path.isfile(tts_settings):
+    with open(tts_settings, "r", encoding="utf-8") as fh:
+        content = fh.read()
+    updated = re.sub(
+        r'(<setting id="reader_on\.tts"[^>]*>)[^<]*(</setting>)',
+        r"\1false\2",
+        content,
+    )
+    if updated != content:
+        with open(tts_settings, "w", encoding="utf-8") as fh:
+            fh.write(updated)
+        print("Set reader_on.tts=false in legacy service.kodi.tts settings.xml")
 PY
   if [[ -f "${KEYMAPS_DIR}/service.kodi.tts.keyboard.xml" ]]; then
     mv -f "${KEYMAPS_DIR}/service.kodi.tts.keyboard.xml" "${KEYMAPS_DIR}/service.kodi.tts.keyboard.xml.disabled"

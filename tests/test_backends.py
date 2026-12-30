@@ -63,6 +63,37 @@ def test_auto_mode_falls_back_when_orca_unavailable():
         mgr.close()
 
 
+def test_coalescing_interrupt_drops_stale_items():
+    import threading
+
+    started = threading.Event()
+    gate = threading.Event()
+
+    class BlockingBackend(StubBackend):
+        def speak(self, text: str, interrupt: bool = True) -> bool:
+            if not self.calls:
+                started.set()
+                gate.wait(timeout=1.0)
+            return super().speak(text, interrupt)
+
+    backend = BlockingBackend("orca")
+    mgr = SpeechManager(mode="auto", backends=[backend])
+    try:
+        mgr.speak("First", interrupt=True)
+        assert started.wait(timeout=1.0)
+        # Queue several rapid focus changes while the first utterance is busy
+        mgr.speak("Second", interrupt=True)
+        mgr.speak("Third", interrupt=True)
+        mgr.speak("Fourth", interrupt=True)
+        gate.set()
+        assert _wait_until(lambda: len(backend.calls) == 2)
+        assert backend.calls[0][0] == "First"
+        assert backend.calls[1][0] == "Fourth"
+    finally:
+        gate.set()
+        mgr.close()
+
+
 def test_explicit_backend_selection_and_repeat():
     orca = StubBackend("orca")
     espeak = StubBackend("espeak-ng")

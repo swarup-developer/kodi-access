@@ -1,4 +1,4 @@
-"""eSpeak-NG / eSpeak fallback backend."""
+"""eSpeak-NG / eSpeak fallback backend with zombie-free process management."""
 
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ class EspeakBackend(SpeechBackend):
         self._proc: subprocess.Popen[bytes] | None = None
 
     def _wpm(self) -> int:
-        # Map -100..100 -> 100..350 words per minute (default ~190 wpm at 0)
+        # Map -100..100 -> 80..330 wpm (default ~190 wpm at 0)
         return max(80, min(400, int(190 + self._rate * 1.4)))
 
     def is_available(self) -> bool:
@@ -34,16 +34,21 @@ class EspeakBackend(SpeechBackend):
         with self._lock:
             self._rate = max(-100, min(100, int(rate)))
 
+    def _reap_locked(self) -> None:
+        if self._proc is not None and self._proc.poll() is not None:
+            self._proc = None
+
     def _terminate_locked(self) -> None:
         proc = self._proc
         self._proc = None
         if proc is not None and proc.poll() is None:
             try:
                 proc.terminate()
-                proc.wait(timeout=0.3)
+                proc.wait(timeout=0.2)
             except Exception:
                 try:
                     proc.kill()
+                    proc.wait(timeout=0.2)
                 except Exception:
                     pass
 
@@ -58,11 +63,13 @@ class EspeakBackend(SpeechBackend):
         with self._lock:
             if interrupt:
                 self._terminate_locked()
-            elif self._proc is not None and self._proc.poll() is None:
-                try:
-                    self._proc.wait(timeout=2.0)
-                except Exception:
-                    self._terminate_locked()
+            else:
+                self._reap_locked()
+                if self._proc is not None:
+                    try:
+                        self._proc.wait(timeout=2.0)
+                    except Exception:
+                        self._terminate_locked()
             try:
                 self._proc = subprocess.Popen(
                     [self._binary, "-s", str(self._wpm()), "--", cleaned],

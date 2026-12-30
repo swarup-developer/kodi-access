@@ -106,6 +106,14 @@ msgctxt "#30037"
 msgid "Speak virtual keyboard and numeric input"
 msgstr ""
 
+msgctxt "#30038"
+msgid "Speak watched, broken, and add-on status"
+msgstr ""
+
+msgctxt "#30039"
+msgid "Speak seek time while seeking"
+msgstr ""
+
 msgctxt "#30040"
 msgid "Poll interval (ms)"
 msgstr ""
@@ -116,4 +124,8 @@ msgstr ""
 
 msgctxt "#30042"
 msgid "Enable debug logging"
+msgstr ""
+
+msgctxt "#30043"
+msgid "Speak focused virtual keyboard keys"
 msgstr ""

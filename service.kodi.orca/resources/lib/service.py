@@ -60,11 +60,8 @@ def _configure_logging(debug: bool) -> None:
 
 
 class _XbmcStateProvider:
-    def get_info_label(self, label: str) -> str:
-        return xbmc.getInfoLabel(label) or ""
-
-    def get_cond_visibility(self, cond: str) -> bool:
-        return bool(xbmc.getCondVisibility(cond))
+    get_info_label = staticmethod(lambda label: xbmc.getInfoLabel(label) or "")
+    get_cond_visibility = staticmethod(lambda cond: bool(xbmc.getCondVisibility(cond)))
 
 
 class KodiOrcaService(xbmc.Monitor):
@@ -106,16 +103,18 @@ class KodiOrcaService(xbmc.Monitor):
         self._reader.update_settings(self._settings)
         self._sync_keymap()
         self._logger.info(
-            "Settings reloaded (enabled=%s, backend=%s)",
+            "Settings reloaded (enabled=%s, backend=%s, poll=%sms)",
             self._settings.enabled,
             self._settings.backend,
+            self._settings.poll_interval_ms,
         )
 
     def onNotification(self, sender: str, method: str, data: str) -> None:  # noqa: N802
         if sender != ADDON_ID:
             return
         cmd = method.split(".")[-1].upper()
-        self._logger.debug("Command received: %s", cmd)
+        if self._logger.isEnabledFor(logging.DEBUG):
+            self._logger.debug("Command received: %s", cmd)
 
         if cmd == "TOGGLE_ON_OFF":
             self._settings.enabled = not self._settings.enabled
@@ -159,7 +158,7 @@ class KodiOrcaService(xbmc.Monitor):
                 self._reader.poll()
             except Exception as exc:
                 self._logger.exception("Poll error: %s", exc)
-            delay_sec = max(0.04, self._settings.poll_interval_ms / 1000.0)
+            delay_sec = max(0.015, self._settings.poll_interval_ms / 1000.0)
             if self.waitForAbort(delay_sec):
                 break
 

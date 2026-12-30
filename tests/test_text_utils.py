@@ -1,6 +1,7 @@
 from text_utils import (
     clean_kodi_text,
     describe_keyboard_edit,
+    format_episode_tag,
     format_friendly_label,
     format_list_position,
     format_progress,
@@ -12,6 +13,20 @@ from text_utils import (
 def test_clean_kodi_text_strips_bbcode_and_separators():
     raw = "[B][COLOR yellow]Movies[/COLOR][/B][CR]Action | Drama • 2026"
     assert clean_kodi_text(raw) == "Movies, Action, Drama, 2026"
+
+
+def test_clean_kodi_text_normalizes_checkboxes_and_radios():
+    assert clean_kodi_text("Subtitles (•)") == "Subtitles checked"
+    assert clean_kodi_text("Subtitles (*)") == "Subtitles checked"
+    assert clean_kodi_text("Subtitles [X]") == "Subtitles checked"
+    assert clean_kodi_text("Subtitles ( )") == "Subtitles unchecked"
+    assert clean_kodi_text("Subtitles [ ]") == "Subtitles unchecked"
+
+
+def test_format_episode_tag():
+    assert format_episode_tag("1", "3") == "Season 1, Episode 3"
+    assert format_episode_tag("0", "5") == "Episode 5"
+    assert format_episode_tag("", "") == ""
 
 
 def test_clean_kodi_text_handles_empty_and_punctuation():

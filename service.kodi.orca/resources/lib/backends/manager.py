@@ -1,11 +1,15 @@
-"""Asynchronous speech queue with latest-wins interruption and backend fallback."""
+"""Ultra-responsive coalescing speech manager with automatic backend fallback.
+
+Uses a ``threading.Condition`` with a single latest-wins interrupt slot and a
+bounded FIFO queue for non-interrupting notifications so rapid navigation never
+builds up backlog or drops notifications.
+"""
 
 from __future__ import annotations
 
 import logging
-import queue
 import threading
-from dataclasses import dataclass
+from collections import deque
 
 from .base import SpeechBackend
 from .espeak_backend import EspeakBackend
@@ -14,19 +18,11 @@ from .speechd_backend import SpeechDispatcherBackend
 
 LOGGER = logging.getLogger("kodi_orca.speech_manager")
 
-
-@dataclass(frozen=True)
-class _Utterance:
-    text: str
-    interrupt: bool
+_MAX_QUEUED = 32
 
 
 class SpeechManager:
-    """Manages speech backends and delivers utterances from a worker thread.
-
-    Interrupting announcements drop any queued stale focus changes so rapid
-    navigation stays crisp and responsive.
-    """
+    """Dispatches speech from a dedicated worker thread with minimal latency."""
 
     def __init__(
         self,
@@ -37,11 +33,12 @@ class SpeechManager:
     ) -> None:
         self._mode = mode or "auto"
         self._rate = rate
-        self._lock = threading.Lock()
+        self._cond = threading.Condition()
+        self._closing = False
         self._last_text = ""
-        self._stop_event = threading.Event()
-        self._queue: queue.Queue[_Utterance | None] = queue.Queue()
         self._active_backend_name = ""
+        self._pending_interrupt: str | None = None
+        self._pending_queued: deque[str] = deque(maxlen=_MAX_QUEUED)
 
         if backends is not None:
             self._backends = list(backends)
@@ -61,49 +58,46 @@ class SpeechManager:
 
     @property
     def last_text(self) -> str:
-        with self._lock:
+        with self._cond:
             return self._last_text
 
     @property
     def active_backend_name(self) -> str:
-        with self._lock:
+        with self._cond:
             return self._active_backend_name
 
     def configure(self, mode: str, rate: int) -> None:
-        with self._lock:
+        with self._cond:
             self._mode = mode or "auto"
             self._rate = rate
         for backend in self._backends:
             backend.set_rate(rate)
 
     def _ordered_backends(self) -> list[SpeechBackend]:
-        with self._lock:
+        with self._cond:
             mode = self._mode
         if mode == "auto":
             return list(self._backends)
         selected = [b for b in self._backends if b.name == mode]
         return selected if selected else list(self._backends)
 
-    def _drain_pending(self) -> None:
-        while True:
-            try:
-                item = self._queue.get_nowait()
-                if item is None:
-                    self._queue.put(None)
-                    return
-            except queue.Empty:
-                return
-
     def speak(self, text: str, *, interrupt: bool = True, remember: bool = True) -> None:
         cleaned = (text or "").strip()
-        if not cleaned or self._stop_event.is_set():
+        if not cleaned:
             return
-        if remember:
-            with self._lock:
+        with self._cond:
+            if self._closing:
+                return
+            if remember:
                 self._last_text = cleaned
-        if interrupt:
-            self._drain_pending()
-        self._queue.put(_Utterance(text=cleaned, interrupt=interrupt))
+            if interrupt:
+                # Coalesce rapid focus changes: keep only the newest utterance
+                # and drop stale queued items so speech stays instant.
+                self._pending_queued.clear()
+                self._pending_interrupt = cleaned
+            else:
+                self._pending_queued.append(cleaned)
+            self._cond.notify()
 
     def repeat_last(self) -> bool:
         text = self.last_text
@@ -113,20 +107,23 @@ class SpeechManager:
         return True
 
     def stop(self) -> None:
-        self._drain_pending()
+        with self._cond:
+            self._pending_interrupt = None
+            self._pending_queued.clear()
+            self._cond.notify()
         for backend in self._ordered_backends():
             try:
                 backend.stop()
             except Exception:
                 pass
 
-    def _deliver(self, item: _Utterance) -> bool:
+    def _deliver(self, text: str, interrupt: bool) -> bool:
         for backend in self._ordered_backends():
             try:
                 if not backend.is_available():
                     continue
-                if backend.speak(item.text, interrupt=item.interrupt):
-                    with self._lock:
+                if backend.speak(text, interrupt=interrupt):
+                    with self._cond:
                         self._active_backend_name = backend.name
                     return True
             except Exception as exc:
@@ -134,19 +131,31 @@ class SpeechManager:
         return False
 
     def _run_loop(self) -> None:
-        while not self._stop_event.is_set():
-            try:
-                item = self._queue.get(timeout=0.25)
-            except queue.Empty:
-                continue
-            if item is None:
-                break
-            self._deliver(item)
+        while True:
+            with self._cond:
+                while (
+                    not self._closing
+                    and self._pending_interrupt is None
+                    and not self._pending_queued
+                ):
+                    self._cond.wait(timeout=0.5)
+                if self._closing:
+                    return
+                if self._pending_interrupt is not None:
+                    text = self._pending_interrupt
+                    self._pending_interrupt = None
+                    interrupt = True
+                else:
+                    text = self._pending_queued.popleft()
+                    interrupt = False
+            self._deliver(text, interrupt)
 
     def close(self) -> None:
-        self._stop_event.set()
-        self._drain_pending()
-        self._queue.put(None)
+        with self._cond:
+            self._closing = True
+            self._pending_interrupt = None
+            self._pending_queued.clear()
+            self._cond.notify_all()
         if self._worker.is_alive():
             self._worker.join(timeout=1.0)
         for backend in self._backends:

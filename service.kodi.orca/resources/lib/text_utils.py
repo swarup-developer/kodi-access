@@ -10,6 +10,8 @@ _STYLE_TAG_RE = re.compile(
     re.IGNORECASE,
 )
 _CR_RE = re.compile(r"\[CR\]", re.IGNORECASE)
+_CHECKED_RE = re.compile(r"\((?:\*|•|x|X)\)|\[(?:x|X)\]")
+_UNCHECKED_RE = re.compile(r"\(\s\)|\[\s\]")
 _WHITESPACE_RE = re.compile(r"\s+")
 _SEPARATOR_RE = re.compile(r"\s*[|•·]+\s*")
 
@@ -21,15 +23,16 @@ def clean_kodi_text(text: str | None) -> str:
     value = _CR_RE.sub(", ", text)
     value = _COLOR_TAG_RE.sub("", value)
     value = _STYLE_TAG_RE.sub("", value)
+    value = _CHECKED_RE.sub(" checked ", value)
+    value = _UNCHECKED_RE.sub(" unchecked ", value)
     value = _SEPARATOR_RE.sub(", ", value)
     value = _WHITESPACE_RE.sub(" ", value).strip()
-    # Trim stray leading/trailing punctuation left behind by stripped tags
     value = value.strip(",;:")
     return value.strip()
 
 
 def join_parts(*parts: str | None, sep: str = ", ") -> str:
-    """Join non-empty cleaned text parts while avoiding exact adjacent duplicates."""
+    """Join non-empty cleaned text parts while avoiding exact duplicates."""
     result: list[str] = []
     seen_lower: set[str] = set()
     for raw in parts:
@@ -75,6 +78,18 @@ def format_friendly_label(label: str | None) -> str:
     if cleaned == "..":
         return "Parent folder"
     return cleaned
+
+
+def format_episode_tag(season: str | None, episode: str | None) -> str:
+    """Format TV show season and episode numbers concisely."""
+    s = clean_kodi_text(season)
+    e = clean_kodi_text(episode)
+    parts: list[str] = []
+    if s.isdigit() and int(s) > 0:
+        parts.append(f"Season {int(s)}")
+    if e.isdigit() and int(e) > 0:
+        parts.append(f"Episode {int(e)}")
+    return ", ".join(parts)
 
 
 def describe_keyboard_edit(prev_text: str, new_text: str) -> str:
