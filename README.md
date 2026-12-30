@@ -1,40 +1,36 @@
-# Kodi Orca Screen Reader (`service.kodi.orca`)
+# Kodi Orca Screen Reader
 
-An ultra-fast, zero-bloat Kodi screen reader add-on for Linux designed to talk directly to **Orca / Linda** over D-Bus (`org.gnome.Orca.Service`), with automatic fallback to **Speech Dispatcher** (`speechd` / `spd-say`) and **eSpeak-NG**.
+A fast, simple screen reader add-on for **Kodi on Linux**. It reads menus, movies, settings, pop-ups, and playback updates out loud using your desktop screen reader (**Orca** or **Linda**).
 
-## Performance
+If Orca or Linda is not running, it automatically falls back to Speech Dispatcher or eSpeak-NG so you still get speech.
 
-- **Sub-millisecond D-Bus IPC:** Uses persistent `Gio.DBusProxy` objects with `NO_AUTO_START` and local `get_name_owner()` tracking (~0.015 ms availability check, ~0.21 ms round-trip on Linux).
-- **25 ms default poll interval** with a minimal idle fast path (5 string reads + 1 combined visibility gate).
-- **Zero-backlog coalescing speech worker:** Rapidly holding arrow keys keeps only the freshest focus utterance while preserving non-interrupting notifications.
-- **No external bloat:** No `mplayer`, no `mpv` slave hacks, no API keys, no `langcodes`, and clean shutdown via `xbmc.Monitor.waitForAbort()`.
+## What It Reads
 
-## Features
+- Menus, folders, movies, shows, music, and your position in each list (for example, `3 of 12`)
+- Checked/unchecked settings, watched movies, and broken add-ons
+- Pop-up dialogs (Yes/No, OK, Context menu, Power menu, and text boxes)
+- On-screen keyboard typing, password dots, and the key you are highlighting
+- Sliders, toast notifications, and loading/scanning progress
+- Playing, paused, stopped, seeking time, and volume/mute changes
 
-- Windows, menus, list items, secondary labels, and `X of Y` positions
-- Add-on status / broken indicator and video watched state (`PlayCount`)
-- Checkbox / radio button normalization (`(•)`, `(*)`, `[X]` → `checked`, `( )`, `[ ]` → `unchecked`)
-- Dialog headings & body messages (Yes/No, OK, Text Viewer, Context Menu, Select, Power Menu, Settings)
-- Slider dialog headings and live value updates
-- Virtual keyboard typing echo, masked password echo, focused key reading, and numeric input
-- Toast notifications (non-interrupting) and throttled progress dialog percentages
-- Playback state (`Playing` / `Paused` / `Stopped`), seeking time, and volume/mute announcements
-- Extra item details (`Alt+F12`): plot, TV show season/episode, year, duration, genre, rating, artist/album, file size, date, and add-on metadata
+## What You Need
 
-## Keyboard Shortcuts
+- Linux with **Kodi** (v20 or v21)
+- **Orca** or **Linda** running (recommended), or `speech-dispatcher` / `espeak-ng`
 
-| Shortcut | Action |
-|---|---|
-| `F12` | Toggle screen reader on / off |
-| `Shift+F12` | Repeat last announcement |
-| `Alt+F12` | Read extra item details |
-| `Ctrl+F12` | Open add-on settings |
-| `Ctrl+Shift+W` | Announce current window, folder, and position |
-| `Ctrl+Shift+T` | Announce playback state, title, time, and duration |
-| `Ctrl+Shift+S` | Stop / interrupt speech |
-| `Ctrl+F1` | Speak shortcut help |
+No API keys, no internet connection, and no extra media players (`mplayer`/`mpv`) needed.
 
-## Install
+## How to Install
+
+### Option 1: From a ZIP file (easiest)
+
+Once a release ZIP is available, download it and do this in Kodi:
+
+1. Open **Kodi** → **Add-ons** → **Install from zip file**.
+2. Choose the downloaded `service.kodi.orca-*.zip` file.
+3. Wait a second — you should hear *"Kodi Orca Reader ready"*.
+
+### Option 2: Using the installer script
 
 ```bash
 git clone https://github.com/swarup-developer/kodi-orca-reader.git
@@ -42,17 +38,46 @@ cd kodi-orca-reader
 ./install.sh --disable-old-tts
 ```
 
-Pass `--link` for development (symlinks `~/.kodi/addons/service.kodi.orca` to this repository).
+The `--disable-old-tts` flag safely turns off the older `service.kodi.tts` add-on so the two don't clash.
 
-Or download the release ZIP (`service.kodi.orca-1.1.0.zip`) or build it locally:
+## Keyboard Shortcuts
+
+| Keys | What It Does |
+|---|---|
+| `F12` | Turn screen reader on or off |
+| `Shift + F12` | Repeat the last thing spoken |
+| `Alt + F12` | Read extra details (plot, year, length, episode info) |
+| `Ctrl + F12` | Open add-on settings |
+| `Ctrl + Shift + W` | Read the current screen, folder, and position |
+| `Ctrl + Shift + T` | Read what is playing and the time |
+| `Ctrl + Shift + S` | Stop speaking right now |
+| `Ctrl + F1` | Read this shortcut list out loud |
+
+## Changing Settings
+
+Press **`Ctrl + F12`** in Kodi (or go to **Add-ons → My add-ons → Services → Kodi Orca Screen Reader → Configure**).
+
+From there you can:
+- Switch speech engine (**Auto**, **Orca / Linda**, **Speech Dispatcher**, or **eSpeak-NG**)
+- Turn individual announcements on or off (list count, watched state, notifications, progress, seeking, keyboard keys)
+- Adjust response speed and speech rate
+
+## Troubleshooting
+
+- **No speech at all?** Make sure Orca or Linda is running, or switch **Speech backend** to **Speech Dispatcher** or **eSpeak-NG** in settings.
+- **Hearing two voices?** Disable the old `service.kodi.tts` add-on in **Add-ons → My add-ons → Services** and restart Kodi.
+- **Want to test without installing the old way?** Open Kodi → press `F12` once to make sure speech isn't toggled off.
+
+## For Developers
 
 ```bash
-python3 tools/build_zip.py
-# Outputs: dist/service.kodi.orca-1.1.0.zip
-```
-
-## Tests
-
-```bash
+# Run tests
 pytest -q
+
+# Build an installable ZIP later
+python3 tools/build_zip.py
 ```
+
+## License
+
+GPL-2.0-or-later
