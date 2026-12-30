@@ -9,6 +9,7 @@
       <w mod="ctrl,shift">NotifyAll(service.kodi.orca,WHERE)</w>
       <t mod="ctrl,shift">NotifyAll(service.kodi.orca,PLAYBACK)</t>
       <s mod="ctrl,shift">NotifyAll(service.kodi.orca,STOP)</s>
+      <u mod="ctrl,shift">NotifyAll(service.kodi.orca,CHECK_UPDATE)</u>
     </keyboard>
   </global>
 </keymap>

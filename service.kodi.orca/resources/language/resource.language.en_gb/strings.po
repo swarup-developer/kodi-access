@@ -34,6 +34,14 @@ msgctxt "#30006"
 msgid "Timing & Diagnostics"
 msgstr ""
 
+msgctxt "#30007"
+msgid "Updates"
+msgstr ""
+
+msgctxt "#30008"
+msgid "Automatic Updates"
+msgstr ""
+
 msgctxt "#30010"
 msgid "Enable screen reader"
 msgstr ""
@@ -56,6 +64,10 @@ msgstr ""
 
 msgctxt "#30015"
 msgid "Auto-install keyboard shortcuts"
+msgstr ""
+
+msgctxt "#30016"
+msgid "Play on/off and update sound effects"
 msgstr ""
 
 msgctxt "#30020"
@@ -128,4 +140,16 @@ msgstr ""
 
 msgctxt "#30043"
 msgid "Speak focused virtual keyboard keys"
+msgstr ""
+
+msgctxt "#30044"
+msgid "Announce when an item is a folder"
+msgstr ""
+
+msgctxt "#30045"
+msgid "Automatically check and install updates (no Kodi restart)"
+msgstr ""
+
+msgctxt "#30046"
+msgid "Update check interval (hours)"
 msgstr ""

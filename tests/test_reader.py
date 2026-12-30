@@ -223,6 +223,78 @@ def test_item_state_watched_and_broken():
     assert spoken == [("Add-ons, Old Plugin, Broken, Watched, 1 of 3", True)]
 
 
+def test_parent_folder_announced_even_when_label_empty():
+    kodi = FakeKodi(
+        info={
+            "System.CurrentWindow": "Add-on browser",
+            "ListItem.Label": "",
+            "Container.CurrentItem": "1",
+            "Container.NumItems": "6",
+        },
+        vis={"ListItem.IsParentFolder": True},
+    )
+    spoken = []
+    reader = KodiReader(kodi, lambda t, interrupt=True: spoken.append((t, interrupt)), ReaderSettings())
+    reader.poll()
+    assert spoken == [("Add-on browser, Parent folder, 1 of 6", True)]
+
+
+def test_addon_info_dialog_reads_metadata_and_action_buttons():
+    kodi = FakeKodi(
+        info={
+            "System.CurrentWindow": "Add-on browser",
+            "ListItem.Label": "Cool Addon",
+            "ListItem.AddonName": "Cool Addon",
+            "ListItem.AddonVersion": "2.0.0",
+            "ListItem.AddonCreator": "Jane",
+            "ListItem.AddonSummary": "Handy tool.",
+            "System.CurrentControl": "Install",
+            "System.CurrentControlID": "6",
+        },
+        vis={"Window.IsActive(addoninformation)": True},
+    )
+    spoken = []
+    reader = KodiReader(kodi, lambda t, interrupt=True: spoken.append((t, interrupt)), ReaderSettings())
+    reader.poll()
+    assert spoken == [("Cool Addon, version 2.0.0, by Jane, Handy tool., Add-on browser, Install", True)]
+
+    # Moving to Configure / Uninstall reads the button, NOT the addon name!
+    kodi.info["System.CurrentControl"] = "Configure"
+    kodi.info["System.CurrentControlID"] = "9"
+    reader.poll()
+    assert spoken[-1] == ("Configure", True)
+
+
+def test_filebrowser_folder_hint_and_empty_list():
+    kodi = FakeKodi(
+        info={
+            "System.CurrentWindow": "File browser",
+            "Control.GetLabel(412)": "Install from zip file",
+            "ListItem.Label": "Downloads",
+            "Container.CurrentItem": "2",
+            "Container.NumItems": "5",
+        },
+        vis={"Window.IsActive(filebrowser)": True, "ListItem.IsFolder": True},
+    )
+    spoken = []
+    reader = KodiReader(kodi, lambda t, interrupt=True: spoken.append((t, interrupt)), ReaderSettings())
+    reader.poll()
+    assert spoken == [("Install from zip file, File browser, Downloads, folder, 2 of 5", True)]
+
+    empty_kodi = FakeKodi(
+        info={
+            "System.CurrentWindow": "My Videos",
+            "Container.NumItems": "0",
+        }
+    )
+    empty_spoken = []
+    empty_reader = KodiReader(
+        empty_kodi, lambda t, interrupt=True: empty_spoken.append((t, interrupt)), ReaderSettings()
+    )
+    empty_reader.poll()
+    assert empty_spoken == [("My Videos, Empty", True)]
+
+
 def test_disabled_reader_emits_nothing():
     kodi = FakeKodi(info={"System.CurrentWindow": "Home", "ListItem.Label": "Movies"})
     spoken = []

@@ -10,10 +10,15 @@ from typing import Any
 class ReaderSettings:
     enabled: bool = True
     backend: str = "auto"
+    speech_rate: int = 0
     interrupt_on_focus: bool = True
+    announce_startup: bool = True
+    play_sounds: bool = True
+    auto_install_keymap: bool = True
     speak_list_count: bool = True
     speak_label2: bool = True
     speak_item_state: bool = True
+    speak_folder_type: bool = True
     speak_dialog_body: bool = True
     speak_notifications: bool = True
     speak_progress: bool = True
@@ -22,11 +27,10 @@ class ReaderSettings:
     speak_volume: bool = True
     speak_keyboard_text: bool = True
     speak_keyboard_keys: bool = True
+    auto_update: bool = True
+    update_interval_hours: int = 6
     poll_interval_ms: int = 25
     progress_interval_sec: int = 4
-    speech_rate: int = 0
-    auto_install_keymap: bool = True
-    announce_startup: bool = True
     debug_logging: bool = False
 
 
@@ -63,10 +67,15 @@ def load_settings(addon: Any) -> ReaderSettings:
     return ReaderSettings(
         enabled=_get_bool(addon, "enabled", True),
         backend=_get_str(addon, "backend", "auto"),
+        speech_rate=_get_int(addon, "speech_rate", 0, -100, 100),
         interrupt_on_focus=_get_bool(addon, "interrupt_on_focus", True),
+        announce_startup=_get_bool(addon, "announce_startup", True),
+        play_sounds=_get_bool(addon, "play_sounds", True),
+        auto_install_keymap=_get_bool(addon, "auto_install_keymap", True),
         speak_list_count=_get_bool(addon, "speak_list_count", True),
         speak_label2=_get_bool(addon, "speak_label2", True),
         speak_item_state=_get_bool(addon, "speak_item_state", True),
+        speak_folder_type=_get_bool(addon, "speak_folder_type", True),
         speak_dialog_body=_get_bool(addon, "speak_dialog_body", True),
         speak_notifications=_get_bool(addon, "speak_notifications", True),
         speak_progress=_get_bool(addon, "speak_progress", True),
@@ -75,10 +84,9 @@ def load_settings(addon: Any) -> ReaderSettings:
         speak_volume=_get_bool(addon, "speak_volume", True),
         speak_keyboard_text=_get_bool(addon, "speak_keyboard_text", True),
         speak_keyboard_keys=_get_bool(addon, "speak_keyboard_keys", True),
+        auto_update=_get_bool(addon, "auto_update", True),
+        update_interval_hours=_get_int(addon, "update_interval_hours", 6, 1, 72),
         poll_interval_ms=_get_int(addon, "poll_interval_ms", 25, 15, 200),
         progress_interval_sec=_get_int(addon, "progress_interval_sec", 4, 2, 15),
-        speech_rate=_get_int(addon, "speech_rate", 0, -100, 100),
-        auto_install_keymap=_get_bool(addon, "auto_install_keymap", True),
-        announce_startup=_get_bool(addon, "announce_startup", True),
         debug_logging=_get_bool(addon, "debug_logging", False),
     )

@@ -1,10 +1,13 @@
-"""Kodi service entrypoint for Kodi Orca Screen Reader."""
+"""Kodi service entrypoint with CC0 earcon sounds and in-process hot-reload updater."""
 
 from __future__ import annotations
 
+import importlib
 import logging
 import os
 import sys
+import threading
+import time
 
 _LIB_DIR = os.path.dirname(os.path.abspath(__file__))
 if _LIB_DIR not in sys.path:
@@ -14,10 +17,13 @@ import xbmc  # type: ignore[import-not-found]
 import xbmcaddon  # type: ignore[import-not-found]
 import xbmcvfs  # type: ignore[import-not-found]
 
+import __init__ as pkg_meta
 from backends.manager import SpeechManager
 from keymap_manager import install_keymap, remove_keymap
 from reader import KodiReader
 from settings import load_settings
+from sounds import SoundPlayer
+from updater import download_and_install_update, fetch_latest_release
 
 ADDON_ID = "service.kodi.orca"
 HELP_TEXT = (
@@ -29,7 +35,24 @@ HELP_TEXT = (
     "Control Shift W reads window and position. "
     "Control Shift T reads playback status. "
     "Control Shift S stops speech. "
+    "Control Shift U checks for updates. "
     "Control F1 reads this help."
+)
+
+_RELOADABLE_MODULES = (
+    "text_utils",
+    "settings",
+    "keymap_manager",
+    "sounds",
+    "updater",
+    "backends.base",
+    "backends.orca_backend",
+    "backends.speechd_backend",
+    "backends.espeak_backend",
+    "backends.manager",
+    "backends",
+    "reader",
+    "__init__",
 )
 
 
@@ -74,6 +97,8 @@ class KodiOrcaService(xbmc.Monitor):
         _configure_logging(self._settings.debug_logging)
         self._logger = logging.getLogger("kodi_orca.service")
 
+        self._version = self._read_current_version()
+        self._sounds = SoundPlayer(self._addon_path, enabled=self._settings.play_sounds)
         self._speech = SpeechManager(
             mode=self._settings.backend,
             rate=self._settings.speech_rate,
@@ -84,6 +109,21 @@ class KodiOrcaService(xbmc.Monitor):
             settings=self._settings,
         )
         self._sync_keymap()
+
+        self._update_lock = threading.Lock()
+        self._checking_update = False
+        self._pending_reload_version: str | None = None
+        # Schedule first automatic background update check 30s after launch
+        self._next_update_check = time.monotonic() + 30.0
+
+    def _read_current_version(self) -> str:
+        try:
+            import xml.etree.ElementTree as ET
+
+            tree = ET.parse(os.path.join(self._addon_path, "addon.xml"))
+            return tree.getroot().attrib.get("version", pkg_meta.__version__)
+        except Exception:
+            return pkg_meta.__version__
 
     def _sync_keymap(self) -> None:
         try:
@@ -96,17 +136,119 @@ class KodiOrcaService(xbmc.Monitor):
         except Exception as exc:
             self._logger.warning("Keymap sync failed: %s", exc)
 
+    def _schedule_next_update(self) -> None:
+        hours = max(1, int(self._settings.update_interval_hours))
+        self._next_update_check = time.monotonic() + hours * 3600.0
+
+    def _start_update_check(self, *, manual: bool = False) -> None:
+        with self._update_lock:
+            if self._checking_update:
+                if manual:
+                    self._speech.speak("Already checking for updates", interrupt=True)
+                return
+            self._checking_update = True
+
+        self._schedule_next_update()
+        if manual:
+            self._speech.speak("Checking for updates", interrupt=True)
+
+        thread = threading.Thread(
+            target=self._run_update_check,
+            args=(manual,),
+            name="kodi-orca-updater",
+            daemon=True,
+        )
+        thread.start()
+
+    def _run_update_check(self, manual: bool) -> None:
+        try:
+            info = fetch_latest_release(self._version)
+            if info is None:
+                if manual:
+                    self._speech.speak("Already up to date", interrupt=True)
+                return
+
+            self._logger.info("Update found: %s (current %s)", info.version, self._version)
+            self._sounds.play("update")
+            self._speech.speak(
+                f"Update found, version {info.version}. Installing.",
+                interrupt=True,
+            )
+            new_version = download_and_install_update(
+                info,
+                self._addon_path,
+                current_version=self._version,
+            )
+            with self._update_lock:
+                self._pending_reload_version = new_version
+        except Exception as exc:
+            self._logger.warning("Auto-update failed: %s", exc)
+            self._sounds.play("error")
+            if manual:
+                self._speech.speak("Update failed", interrupt=True)
+        finally:
+            with self._update_lock:
+                self._checking_update = False
+
+    def _hot_reload_reader(self, new_version: str) -> None:
+        """Restart the screen reader in-process without restarting Kodi."""
+        self._logger.info("Hot-reloading screen reader to version %s", new_version)
+        self._sounds.play("off")
+        self._speech.stop()
+        self._speech.close()
+
+        # Evict cached modules and import the freshly installed versions
+        importlib.invalidate_caches()
+        for mod_name in _RELOADABLE_MODULES:
+            sys.modules.pop(mod_name, None)
+
+        new_settings_mod = importlib.import_module("settings")
+        new_keymap_mod = importlib.import_module("keymap_manager")
+        new_sounds_mod = importlib.import_module("sounds")
+        new_manager_mod = importlib.import_module("backends.manager")
+        new_reader_mod = importlib.import_module("reader")
+
+        # Keep module-level references fresh for future operations
+        globals()["load_settings"] = new_settings_mod.load_settings
+        globals()["install_keymap"] = new_keymap_mod.install_keymap
+        globals()["remove_keymap"] = new_keymap_mod.remove_keymap
+        globals()["SoundPlayer"] = new_sounds_mod.SoundPlayer
+        globals()["SpeechManager"] = new_manager_mod.SpeechManager
+        globals()["KodiReader"] = new_reader_mod.KodiReader
+
+        self._addon = xbmcaddon.Addon(ADDON_ID)
+        self._settings = new_settings_mod.load_settings(self._addon)
+        _configure_logging(self._settings.debug_logging)
+        self._version = self._read_current_version()
+
+        self._sounds = new_sounds_mod.SoundPlayer(self._addon_path, enabled=self._settings.play_sounds)
+        self._speech = new_manager_mod.SpeechManager(
+            mode=self._settings.backend,
+            rate=self._settings.speech_rate,
+        )
+        self._reader = new_reader_mod.KodiReader(
+            provider=_XbmcStateProvider(),
+            speak=self._speech.speak,
+            settings=self._settings,
+        )
+        self._sync_keymap()
+        self._sounds.play("on")
+        self._speech.speak(f"Screen reader updated to version {new_version}", interrupt=True)
+
     def onSettingsChanged(self) -> None:  # noqa: N802
         self._settings = load_settings(self._addon)
         _configure_logging(self._settings.debug_logging)
+        self._sounds.enabled = self._settings.play_sounds
         self._speech.configure(self._settings.backend, self._settings.speech_rate)
         self._reader.update_settings(self._settings)
         self._sync_keymap()
         self._logger.info(
-            "Settings reloaded (enabled=%s, backend=%s, poll=%sms)",
+            "Settings reloaded (enabled=%s, backend=%s, poll=%sms, sounds=%s, auto_update=%s)",
             self._settings.enabled,
             self._settings.backend,
             self._settings.poll_interval_ms,
+            self._settings.play_sounds,
+            self._settings.auto_update,
         )
 
     def onNotification(self, sender: str, method: str, data: str) -> None:  # noqa: N802
@@ -124,8 +266,10 @@ class KodiOrcaService(xbmc.Monitor):
                 pass
             if self._settings.enabled:
                 self._reader.reset()
+                self._sounds.play("on")
                 self._speech.speak("Screen reader on", interrupt=True)
             else:
+                self._sounds.play("off")
                 self._speech.speak("Screen reader off", interrupt=True)
         elif cmd == "REPEAT":
             if not self._speech.repeat_last():
@@ -138,6 +282,8 @@ class KodiOrcaService(xbmc.Monitor):
             self._reader.announce_playback_status()
         elif cmd == "STOP":
             self._speech.stop()
+        elif cmd == "CHECK_UPDATE":
+            self._start_update_check(manual=True)
         elif cmd == "HELP":
             self._speech.speak(HELP_TEXT, interrupt=True)
         elif cmd == "SETTINGS":
@@ -145,24 +291,44 @@ class KodiOrcaService(xbmc.Monitor):
 
     def run(self) -> None:
         self._logger.info(
-            "Starting Kodi Orca Screen Reader (enabled=%s, backend=%s, poll=%sms)",
+            "Starting Kodi Orca Screen Reader v%s (enabled=%s, backend=%s, poll=%sms)",
+            self._version,
             self._settings.enabled,
             self._settings.backend,
             self._settings.poll_interval_ms,
         )
-        if self._settings.enabled and self._settings.announce_startup:
-            self._speech.speak("Kodi Orca Reader ready", interrupt=False)
+        if self._settings.enabled:
+            self._sounds.play("on")
+            if self._settings.announce_startup:
+                self._speech.speak("Kodi Orca Reader ready", interrupt=False)
 
         while not self.abortRequested():
+            pending_ver = None
+            with self._update_lock:
+                if self._pending_reload_version is not None:
+                    pending_ver = self._pending_reload_version
+                    self._pending_reload_version = None
+            if pending_ver is not None:
+                try:
+                    self._hot_reload_reader(pending_ver)
+                except Exception as exc:
+                    self._logger.exception("Hot-reload failed: %s", exc)
+                    self._sounds.play("error")
+
+            if self._settings.auto_update and time.monotonic() >= self._next_update_check:
+                self._start_update_check(manual=False)
+
             try:
                 self._reader.poll()
             except Exception as exc:
                 self._logger.exception("Poll error: %s", exc)
+
             delay_sec = max(0.015, self._settings.poll_interval_ms / 1000.0)
             if self.waitForAbort(delay_sec):
                 break
 
         self._logger.info("Stopping Kodi Orca Screen Reader")
+        self._sounds.play("off")
         self._speech.close()
 
 
