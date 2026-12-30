@@ -153,3 +153,27 @@ msgstr ""
 msgctxt "#30046"
 msgid "Update check interval (hours)"
 msgstr ""
+
+msgctxt "#30047"
+msgid "Punctuation level (Speech Dispatcher)"
+msgstr ""
+
+msgctxt "#30048"
+msgid "None"
+msgstr ""
+
+msgctxt "#30049"
+msgid "Some"
+msgstr ""
+
+msgctxt "#30050"
+msgid "All"
+msgstr ""
+
+msgctxt "#30051"
+msgid "Speak Live TV channel and program details"
+msgstr ""
+
+msgctxt "#30052"
+msgid "Auto-speak setting help text on focus"
+msgstr ""

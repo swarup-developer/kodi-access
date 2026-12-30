@@ -1,0 +1,9 @@
+CC0 1.0 Universal (Public Domain Dedication)
+
+All audio earcon files in this directory (`reader_on.wav`, `reader_off.wav`,
+`update_ready.wav`, `error.wav`) and the add-on icon (`icon.png`) were
+created specifically for Kodi Orca Screen Reader and are dedicated to the
+public domain under CC0 1.0 Universal.
+
+You may copy, modify, distribute, and use these assets for any purpose,
+without permission or attribution.

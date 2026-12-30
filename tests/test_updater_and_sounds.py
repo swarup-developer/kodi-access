@@ -5,7 +5,14 @@ import zipfile
 import pytest
 
 from sounds import SOUND_FILES, SoundPlayer
-from updater import apply_zip_update, is_newer_version, parse_version
+from updater import (
+    apply_zip_update,
+    is_newer_version,
+    load_update_state,
+    parse_version,
+    save_update_state,
+    should_check_now,
+)
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ADDON = ROOT / "service.kodi.orca"
@@ -65,6 +72,15 @@ def test_apply_zip_update_rejects_path_traversal(tmp_path):
 
     with pytest.raises(ValueError, match="Unsafe archive path"):
         apply_zip_update(str(zip_path), str(target))
+
+
+def test_update_state_caching_and_interval(tmp_path):
+    state_file = tmp_path / "update_state.json"
+    assert should_check_now(str(state_file), interval_hours=6, now=1000.0) is True
+    save_update_state(str(state_file), {"last_check": 1000.0, "etag": '"abc"'})
+    assert load_update_state(str(state_file))["etag"] == '"abc"'
+    assert should_check_now(str(state_file), interval_hours=6, now=1000.0 + 60.0) is False
+    assert should_check_now(str(state_file), interval_hours=6, now=1000.0 + 6 * 3600.0) is True
 
 
 def test_apply_zip_update_rejects_wrong_addon_id(tmp_path):

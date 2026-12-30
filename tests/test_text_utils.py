@@ -3,11 +3,32 @@ from text_utils import (
     describe_keyboard_edit,
     format_episode_tag,
     format_friendly_label,
+    format_friendly_path,
     format_list_position,
     format_progress,
     join_parts,
     looks_masked,
+    strip_kodi_markup,
 )
+
+
+def test_strip_kodi_markup_preserves_trailing_space_and_punctuation():
+    assert strip_kodi_markup("[B][COLOR red]hello [/COLOR][/B]") == "hello "
+    assert strip_kodi_markup("a,") == "a,"
+    assert strip_kodi_markup("a:") == "a:"
+
+
+def test_clean_kodi_text_normalizes_unicode_and_symbols():
+    assert clean_kodi_text("“Hello”\xa0\u200b☑") == '"Hello" checked'
+    assert clean_kodi_text("Option ☐") == "Option unchecked"
+
+
+def test_format_friendly_path():
+    assert format_friendly_path("addons://user/") == "Installed add-ons"
+    assert format_friendly_path("addons://all/") == "All add-ons"
+    assert format_friendly_path("addons://sources/video/") == "Video add-ons"
+    assert format_friendly_path("special://home") == "Kodi home folder"
+    assert format_friendly_path("/home/user/Downloads/addons") == "Downloads, addons"
 
 
 def test_clean_kodi_text_strips_bbcode_and_separators():

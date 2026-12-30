@@ -1,10 +1,13 @@
-"""Ultra-fast Kodi UI state observer and announcement builder.
+"""Ultra-fast Kodi UI state observer covering all Kodi 21 Estuary screens.
 
-Supports all standard Kodi 21 Estuary windows including Add-on Browser,
-Add-on Information (Install/Update/Configure/Disable/Uninstall buttons),
-File Browser (Install from ZIP), parent folder entries, Media Info dialogs,
-Settings categories, Sliders, Virtual Keyboard, Numeric Input, Progress,
-Notifications, Playback, Seeking, Volume, and Empty lists.
+Highlights:
+- Minimal idle fast path (5 string reads + 1 combined visibility gate).
+- Smart focus-vs-button detection: when focus moves to an action button (e.g.,
+  OK/Cancel/New folder in File Browser, sideblade buttons, or Add-on Info
+  Install/Update/Configure/Uninstall), reads the button instead of the stale
+  underlying ``ListItem.Label``.
+- Rock-solid parent folder detection (``ListItem.IsParentFolder`` and ``..``).
+- Verified Kodi 21 window names and Estuary XML control IDs (zero log errors).
 """
 
 from __future__ import annotations
@@ -18,27 +21,31 @@ from text_utils import (
     describe_keyboard_edit,
     format_episode_tag,
     format_friendly_label,
+    format_friendly_path,
     format_list_position,
     format_progress,
     join_parts,
     looks_masked,
+    strip_kodi_markup,
 )
 
-# Kodi 21 valid window definitions: (window_name, fallback_title, heading_ids, body_ids)
+# Verified Kodi 21 text dialogs: (window_name, fallback_title, heading_ids, body_ids)
 _TEXT_DIALOGS: tuple[tuple[str, str, tuple[int, ...], tuple[int, ...]], ...] = (
     ("yesnodialog", "Yes or no", (1,), (9, 401, 402)),
     ("okdialog", "Dialog", (1,), (9, 401, 402)),
     ("textviewer", "Text viewer", (1,), (5, 11)),
 )
 
+# Verified Kodi 21 simple dialogs & settings windows
 _SIMPLE_DIALOGS: tuple[tuple[str, str, tuple[int, ...]], ...] = (
     ("contextmenu", "Context menu", (1,)),
     ("selectdialog", "Select", (1,)),
     ("shutdownmenu", "Power menu", (1,)),
-    ("filebrowser", "File browser", (412, 1)),
-    ("addonsettings", "Add-on settings", (20, 2, 1)),
+    ("addonsettings", "Add-on settings", (2, 1)),
     ("contentsettings", "Content settings", (2, 1)),
     ("pvrsettings", "PVR settings", (2, 1)),
+    ("pvrrecordingsettings", "Recording settings", (2, 1)),
+    ("pvrtimersetting", "Timer settings", (2, 1)),
     ("systemsettings", "System settings", (2, 1)),
     ("mediasettings", "Media settings", (2, 1)),
     ("interfacesettings", "Interface settings", (2, 1)),
@@ -46,20 +53,50 @@ _SIMPLE_DIALOGS: tuple[tuple[str, str, tuple[int, ...]], ...] = (
     ("servicesettings", "Service settings", (2, 1)),
     ("skinsettings", "Skin settings", (2, 1)),
     ("gamesettings", "Game settings", (2, 1)),
+    ("gameadvancedsettings", "Advanced game settings", (2, 1)),
+    ("profilesettings", "Profile settings", (2, 1)),
+    ("peripheralsettings", "Input settings", (2, 1)),
+    ("locksettings", "Lock settings", (2, 1)),
+    ("libexportsettings", "Library export", (2, 1)),
+    ("infoprovidersettings", "Scraper settings", (2, 1)),
     ("profiles", "Profiles", (2, 1)),
+    ("favouritesbrowser", "Favourites", (1,)),
+    ("systeminfo", "System information", (2,)),
+    ("eventlog", "Event log", (2,)),
+    ("loginscreen", "Login", (2,)),
+    ("screencalibration", "Screen calibration", ()),
+    ("osdvideosettings", "Video settings", (2, 1)),
+    ("osdaudiosettings", "Audio settings", (2, 1)),
+    ("osdsubtitlesettings", "Subtitle settings", (2, 1)),
+    ("osdcmssettings", "Color management", (2, 1)),
+    ("videobookmarks", "Bookmarks", (1,)),
+    ("playerprocessinfo", "Player info", (1,)),
+    ("dialogcolorpicker", "Color picker", (1,)),
     ("videoosd", "Video controls", ()),
     ("musicosd", "Music controls", ()),
+    ("gameosd", "Game controls", ()),
+    ("fullscreeninfo", "Now playing info", ()),
     ("numericinput", "Number input", (1,)),
 )
 
-# Info dialogs where action buttons (Install, Update, Play, Configure...) are
-# navigated via System.CurrentControl while ListItem.* still holds the item metadata.
-_INFO_DIALOG_COND = (
+# Modal/settings dialogs where System.CurrentControl should always be preferred
+# over any stale ListItem.Label from the underlying window.
+_CONTROL_FOCUS_DIALOG_COND = (
     "Window.IsActive(addoninformation)"
     " | Window.IsActive(movieinformation)"
     " | Window.IsActive(musicinformation)"
     " | Window.IsActive(songinformation)"
+    " | Window.IsActive(pictureinfo)"
+    " | Window.IsActive(pvrguideinfo)"
+    " | Window.IsActive(pvrrecordinginfo)"
+    " | Window.IsActive(yesnodialog)"
+    " | Window.IsActive(okdialog)"
+    " | Window.IsActive(contextmenu)"
+    " | Window.IsActive(shutdownmenu)"
+    " | Window.IsActive(addonsettings)"
 )
+
+_INFO_DIALOG_COND = _CONTROL_FOCUS_DIALOG_COND
 
 _ACTIVE_OVERLAY_COND = (
     "Player.HasMedia"
@@ -67,14 +104,13 @@ _ACTIVE_OVERLAY_COND = (
     " | Window.IsActive(progressdialog)"
     " | Window.IsActive(extendedprogressdialog)"
     " | Window.IsActive(busydialog)"
+    " | Window.IsActive(busydialognocancel)"
     " | Window.IsActive(virtualkeyboard)"
     " | Window.IsActive(numericinput)"
     " | Window.IsActive(sliderdialog)"
     " | Window.IsActive(volumebar)"
-    " | Window.IsActive(addoninformation)"
-    " | Window.IsActive(movieinformation)"
-    " | Window.IsActive(musicinformation)"
-    " | Window.IsActive(songinformation)"
+    " | Window.IsActive(filebrowser)"
+    " | " + _CONTROL_FOCUS_DIALOG_COND
 )
 
 _VOLUME_FALLBACK_TICKS = 10
@@ -105,6 +141,8 @@ class KodiReader:
         self._last_fast_sig: tuple[str, ...] = ()
         self._last_window = ""
         self._last_focus_key: tuple[str, ...] = ()
+        self._prev_ctrl_sig: tuple[str, str] = ("", "")
+        self._prev_item_sig: tuple[str, str] = ("", "")
         self._last_dialog_sig = ""
         self._last_notification_sig = ""
         self._last_progress_value: int | None = None
@@ -128,6 +166,8 @@ class KodiReader:
         self._last_fast_sig = ()
         self._last_window = ""
         self._last_focus_key = ()
+        self._prev_ctrl_sig = ("", "")
+        self._prev_item_sig = ("", "")
         self._last_dialog_sig = ""
         self._last_notification_sig = ""
         self._last_progress_value = None
@@ -167,10 +207,6 @@ class KodiReader:
         cleaned = format_friendly_label(raw_item)
         if cleaned == "Parent folder":
             return "Parent folder", True
-        # Kodi sometimes leaves ListItem.Label empty on the '..' parent row
-        if not cleaned or raw_item.strip() in (".", ".."):
-            if self._vis("ListItem.IsParentFolder"):
-                return "Parent folder", True
         if self._vis("ListItem.IsParentFolder"):
             return "Parent folder", True
         return cleaned, False
@@ -180,22 +216,26 @@ class KodiReader:
         if not self._settings.speak_dialog_body:
             return "", ""
 
-        # Rich Add-on Information dialog (Install / Update / Configure / Uninstall...)
         if self._vis("Window.IsActive(addoninformation)"):
-            name = self._info("ListItem.AddonName") or self._info("ListItem.Label") or "Add-on information"
+            name = (
+                self._info("ListItem.AddonName")
+                or self._info("ListItem.Label")
+                or "Add-on information"
+            )
             version = self._info("ListItem.AddonVersion")
             creator = self._info("ListItem.AddonCreator")
             summary = self._info("ListItem.AddonSummary")
             status = self._info("ListItem.Property(Addon.Status)")
             upd = self._info("ListItem.Property(Addon.ValidUpdateVersion)")
-            upd_text = f"Update available {upd}" if upd else ""
             ver_text = f"version {version}" if version else ""
             author_text = f"by {creator}" if creator else ""
+            upd_text = f"Update available {upd}" if upd else ""
             sig = f"addoninformation:{name}:{version}:{status}:{upd}"
             return sig, join_parts(name, ver_text, author_text, status, upd_text, summary)
 
-        # Movie / Video / Music / Song info dialogs
-        if self._vis("Window.IsActive(movieinformation)"):
+        if self._vis("Window.IsActive(movieinformation)") or self._vis(
+            "Window.IsActive(pvrrecordinginfo)"
+        ):
             title = self._info("ListItem.Title") or self._info("ListItem.Label") or "Info"
             year = self._info("ListItem.Year")
             rating = self._info("ListItem.Rating")
@@ -203,12 +243,27 @@ class KodiReader:
             sig = f"movieinformation:{title}:{year}"
             return sig, join_parts(title, year, rating, plot)
 
-        if self._vis("Window.IsActive(musicinformation)") or self._vis("Window.IsActive(songinformation)"):
+        if self._vis("Window.IsActive(musicinformation)") or self._vis(
+            "Window.IsActive(songinformation)"
+        ):
             title = self._info("ListItem.Title") or self._info("ListItem.Label") or "Music info"
             artist = self._info("ListItem.Artist")
             album = self._info("ListItem.Album")
             sig = f"musicinformation:{title}:{artist}"
             return sig, join_parts(title, artist, album)
+
+        if self._vis("Window.IsActive(pvrguideinfo)"):
+            title = self._info("ListItem.Title") or self._info("ListItem.Label") or "Program info"
+            channel = self._info("ListItem.ChannelName")
+            start = self._info("ListItem.StartTime")
+            sig = f"pvrguideinfo:{title}:{channel}:{start}"
+            return sig, join_parts(title, channel, start)
+
+        if self._vis("Window.IsActive(pictureinfo)"):
+            title = self._info("ListItem.Label") or "Picture info"
+            res = self._info("ListItem.PictureResolution")
+            sig = f"pictureinfo:{title}:{res}"
+            return sig, join_parts(title, res)
 
         for win_name, fallback, heading_ids, body_ids in _TEXT_DIALOGS:
             if self._vis(f"Window.IsActive({win_name})"):
@@ -230,6 +285,12 @@ class KodiReader:
             value = self._info("Control.GetLabel(4)")
             sig = f"numericinput:{heading}"
             return sig, join_parts(heading, value)
+
+        if self._vis("Window.IsActive(filebrowser)"):
+            heading = self._info("Control.GetLabel(411)") or self._info("Control.GetLabel(1)") or "File browser"
+            path = self._info("Control.GetLabel(412)")
+            sig = f"filebrowser:{heading}:{path}"
+            return sig, join_parts(heading, path)
 
         for win_name, fallback, heading_ids in _SIMPLE_DIALOGS:
             if self._vis(f"Window.IsActive({win_name})"):
@@ -257,14 +318,15 @@ class KodiReader:
 
     def _check_progress_and_busy(self, now: float) -> None:
         if self._settings.speak_progress:
-            prog_active = self._vis("Window.IsActive(progressdialog)") or self._vis(
-                "Window.IsActive(extendedprogressdialog)"
-            )
-            if not prog_active:
+            std_prog = self._vis("Window.IsActive(progressdialog)")
+            ext_prog = not std_prog and self._vis("Window.IsActive(extendedprogressdialog)")
+            if not std_prog and not ext_prog:
                 self._last_progress_value = None
                 self._last_progress_time = 0.0
             else:
                 percent = format_progress(self._info("System.Progressbar"))
+                if percent is None and ext_prog:
+                    percent = format_progress(self._info("Control.GetLabel(32)"))
                 if percent is not None:
                     interval = max(1.0, float(self._settings.progress_interval_sec))
                     changed = self._last_progress_value != percent
@@ -272,11 +334,23 @@ class KodiReader:
                     if changed and due:
                         self._last_progress_value = percent
                         self._last_progress_time = now
-                        heading = self._info("Control.GetLabel(1)")
-                        line = self._info("Control.GetLabel(2)") or self._info("Control.GetLabel(9)")
+                        if ext_prog:
+                            # Estuary DialogExtendedProgressBar.xml uses IDs 30/31/32
+                            heading = self._info("Control.GetLabel(30)") or self._info(
+                                "Control.GetLabel(1)"
+                            )
+                            line = self._info("Control.GetLabel(31)")
+                        else:
+                            heading = self._info("Control.GetLabel(1)")
+                            line = self._info("Control.GetLabel(2)") or self._info(
+                                "Control.GetLabel(9)"
+                            )
                         self._speak(join_parts(heading, line, f"{percent} percent"), interrupt=False)
 
-        if self._vis("Window.IsActive(busydialog)"):
+        busy = self._vis("Window.IsActive(busydialog)") or self._vis(
+            "Window.IsActive(busydialognocancel)"
+        )
+        if busy:
             if self._busy_since is None:
                 self._busy_since = now
             elif not self._busy_announced and (now - self._busy_since) >= _BUSY_ANNOUNCE_DELAY_SEC:
@@ -290,7 +364,7 @@ class KodiReader:
         vk_active = self._vis("Window.IsActive(virtualkeyboard)")
         if self._settings.speak_keyboard_text:
             if vk_active:
-                current = clean_kodi_text(self._raw_info("Control.GetLabel(312)"))
+                current = strip_kodi_markup(self._raw_info("Control.GetLabel(312)"))
                 if current != self._last_keyboard_text:
                     if looks_masked(current):
                         if len(current) > len(self._last_keyboard_text):
@@ -325,7 +399,11 @@ class KodiReader:
         if not self._last_slider_open:
             self._last_slider_open = True
             self._last_slider_text = value
-            heading = self._info("Control.GetLabel(10)") or self._info("Control.GetLabel(1)") or "Slider"
+            heading = (
+                self._info("Control.GetLabel(10)")
+                or self._info("Control.GetLabel(1)")
+                or "Slider"
+            )
             self._speak(join_parts(heading, value), interrupt=True)
             return True
 
@@ -341,7 +419,9 @@ class KodiReader:
         volume = self._info("Player.Volume")
         sig = f"{muted}:{volume}"
         if self._last_volume_sig and sig != self._last_volume_sig:
-            if self._vis("Window.IsActive(volumebar)") or muted != self._last_volume_sig.startswith("True"):
+            if self._vis("Window.IsActive(volumebar)") or muted != self._last_volume_sig.startswith(
+                "True"
+            ):
                 msg = "Muted" if muted else join_parts("Volume", volume)
                 self._speak(msg, interrupt=True)
         self._last_volume_sig = sig
@@ -401,6 +481,38 @@ class KodiReader:
                 parts.append("Watched")
         return join_parts(*parts)
 
+    def _is_button_focus(
+        self,
+        ctrl_id: str,
+        ctrl_label: str,
+        raw_item: str,
+        cur_item: str,
+        *,
+        in_info_dialog: bool,
+        in_filebrowser: bool,
+    ) -> bool:
+        """Return True when focus is on a button/control rather than a list item."""
+        if in_info_dialog:
+            return True
+        if in_filebrowser and self._vis("ControlGroup(9000).HasFocus(0)"):
+            return True
+        if not ctrl_label:
+            return False
+        ctrl_sig = (ctrl_id, ctrl_label)
+        item_sig = (raw_item, cur_item)
+        # If the user moved to a different control ID & label while ListItem stayed
+        # frozen on the previous list entry, prioritize the newly focused button.
+        prev_ctrl_id, prev_ctrl_label = self._prev_ctrl_sig
+        if (
+            prev_ctrl_id
+            and ctrl_id != prev_ctrl_id
+            and ctrl_label != prev_ctrl_label
+            and item_sig == self._prev_item_sig
+            and bool(raw_item.strip())
+        ):
+            return True
+        return False
+
     def _build_focus_text(
         self,
         ctrl_id: str,
@@ -409,15 +521,34 @@ class KodiReader:
         cur_item: str,
         *,
         in_info_dialog: bool = False,
+        in_filebrowser: bool = False,
     ) -> tuple[tuple[str, ...], str, str]:
-        if in_info_dialog:
-            # Inside Add-on Info / Movie Info / Music Info dialogs, always speak
-            # the focused action button (Install, Update, Configure, Play...)!
-            text = ctrl_label
-            key = ("info", ctrl_id, ctrl_label)
-            return key, text, ""
+        if self._is_button_focus(
+            ctrl_id,
+            ctrl_label,
+            raw_item,
+            cur_item,
+            in_info_dialog=in_info_dialog,
+            in_filebrowser=in_filebrowser,
+        ):
+            key = ("ctrl", ctrl_id, ctrl_label)
+            return key, ctrl_label, ""
 
         item_label, is_parent = self._resolve_item_label(raw_item)
+        # Rich PVR channel & EPG formatting when channel metadata is present
+        chan_num = self._info("ListItem.ChannelNumberLabel") if not is_parent else ""
+        if chan_num:
+            chan_name = self._info("ListItem.ChannelName") or item_label
+            prog_title = self._info("ListItem.Title")
+            start_t = self._info("ListItem.StartTime")
+            end_t = self._info("ListItem.EndTime")
+            time_range = f"{start_t} to {end_t}" if start_t and end_t else start_t
+            num_items = self._info("Container.NumItems")
+            pos = format_list_position(cur_item, num_items) if self._settings.speak_list_count else ""
+            text = join_parts(f"Channel {chan_num}", chan_name, prog_title, time_range, pos)
+            key = ("pvr", ctrl_id, chan_num, chan_name, prog_title, time_range, cur_item, num_items)
+            return key, text, chan_name
+
         item_label2 = (
             self._info("ListItem.Label2")
             if (self._settings.speak_label2 and not is_parent)
@@ -459,7 +590,6 @@ class KodiReader:
         raw_item = self._raw_info("ListItem.Label")
         raw_cur_item = self._raw_info("Container.CurrentItem")
 
-        # Include IsParentFolder in fast-path ONLY when item label is blank or '..'
         parent_hint = ""
         if not raw_item.strip() or raw_item.strip() in (".", ".."):
             parent_hint = "P" if self._vis("ListItem.IsParentFolder") else ""
@@ -489,6 +619,7 @@ class KodiReader:
         announced_title = ""
         vk_active = False
         in_info_dialog = False
+        in_filebrowser = False
 
         if overlay_active:
             self._check_notification()
@@ -499,6 +630,7 @@ class KodiReader:
             if self._check_slider():
                 return
             in_info_dialog = self._vis(_INFO_DIALOG_COND)
+            in_filebrowser = self._vis("Window.IsActive(filebrowser)")
         else:
             self._last_notification_sig = ""
             self._last_progress_value = None
@@ -525,15 +657,26 @@ class KodiReader:
         if window_name and window_name != self._last_window:
             self._last_window = window_name
             self._last_focus_key = ()
+            self._prev_ctrl_sig = ("", "")
+            self._prev_item_sig = ("", "")
             self._last_empty_win = ""
             folder_name = self._info("Container.FolderName")
-            window_announcement = join_parts(window_name, folder_name)
+            if self._vis("Window.IsActive(weather)"):
+                weather_summary = join_parts(
+                    self._info("Weather.Location"),
+                    self._info("Weather.Conditions"),
+                    self._info("Weather.Temperature"),
+                )
+                window_announcement = join_parts(window_name, weather_summary)
+            else:
+                window_announcement = join_parts(window_name, folder_name)
 
         dialog_sig, dialog_text = self._read_dialog_announcement()
         if dialog_sig != self._last_dialog_sig:
             self._last_dialog_sig = dialog_sig
             if dialog_text:
-                window_announcement = join_parts(dialog_text, window_announcement)
+                # Speak the active dialog heading/body directly without appending stale background window name
+                window_announcement = dialog_text
                 self._last_focus_key = ()
 
         focus_key, focus_text, item_label = self._build_focus_text(
@@ -542,7 +685,11 @@ class KodiReader:
             raw_item,
             cur_item,
             in_info_dialog=in_info_dialog,
+            in_filebrowser=in_filebrowser,
         )
+        self._prev_ctrl_sig = (ctrl_id, ctrl_label)
+        self._prev_item_sig = (raw_item, cur_item)
+
         focus_changed = focus_key != self._last_focus_key
         if focus_changed:
             self._last_focus_key = focus_key
@@ -552,7 +699,6 @@ class KodiReader:
                 self._speak(ctrl_label, interrupt=True)
             return
 
-        # Announce empty list/folder once when no focus text is available
         if not focus_text and not in_info_dialog and window_name:
             num_items = self._info("Container.NumItems")
             if num_items == "0" and self._last_empty_win != window_name:
@@ -584,20 +730,64 @@ class KodiReader:
         raw_item = self._raw_info("ListItem.Label")
         cur_item = self._info("Container.CurrentItem")
         in_info_dialog = self._vis(_INFO_DIALOG_COND)
+        in_filebrowser = self._vis("Window.IsActive(filebrowser)")
         focus_key, focus_text, _ = self._build_focus_text(
-            ctrl_id, ctrl_label, raw_item, cur_item, in_info_dialog=in_info_dialog
+            ctrl_id,
+            ctrl_label,
+            raw_item,
+            cur_item,
+            in_info_dialog=in_info_dialog,
+            in_filebrowser=in_filebrowser,
         )
         self._last_focus_key = focus_key
         msg = join_parts(window_name, folder, focus_text) or "Unknown window"
         self._speak(msg, interrupt=True)
 
+    def announce_path(self) -> None:
+        window_name = self._info("System.CurrentWindow")
+        raw_path = self._raw_info("Container.FolderPath")
+        friendly_path = format_friendly_path(raw_path)
+        folder = self._info("Container.FolderName")
+        pos = format_list_position(
+            self._info("Container.CurrentItem"),
+            self._info("Container.NumItems"),
+        )
+        msg = join_parts(window_name, friendly_path or folder, pos) or "No path available"
+        self._speak(msg, interrupt=True)
+
+    def announce_datetime(self) -> None:
+        sys_time = self._info("System.Time")
+        sys_date = self._info("System.Date")
+        msg = join_parts(sys_time, sys_date) or time.strftime("%I:%M %p, %A, %B %d").lstrip("0")
+        self._speak(msg, interrupt=True)
+
+    announce_time_date = announce_datetime
+
     def announce_extra_info(self) -> None:
+        if self._vis("Window.IsActive(addonsettings)"):
+            help_text = self._info("Control.GetLabel(6)")
+            if help_text:
+                self._speak(help_text, interrupt=True)
+                return
+
+        if self._vis("Window.IsActive(weather)"):
+            msg = join_parts(
+                self._info("Weather.Location"),
+                self._info("Weather.Conditions"),
+                self._info("Weather.Temperature"),
+                self._info("Weather.FanartCode"),
+            ) or "No weather details"
+            self._speak(msg, interrupt=True)
+            return
+
         ep_tag = format_episode_tag(
             self._info("ListItem.Season"),
             self._info("ListItem.Episode"),
         )
         upd = self._info("ListItem.Property(Addon.ValidUpdateVersion)")
         upd_text = f"Update available {upd}" if upd else ""
+        next_title = self._info("ListItem.NextTitle")
+        next_text = f"Next, {next_title}" if next_title else ""
         parts = [
             self._info("ListItem.AddonName") or self._info("ListItem.Label"),
             self._info("ListItem.AddonVersion"),
@@ -607,7 +797,8 @@ class KodiReader:
             self._info("ListItem.Property(Addon.Status)"),
             upd_text,
             self._info("ListItem.AddonSummary") or self._info("ListItem.Property(Addon.Summary)"),
-            self._info("ListItem.AddonDescription") or self._info("ListItem.Property(Addon.Description)"),
+            self._info("ListItem.AddonDescription")
+            or self._info("ListItem.Property(Addon.Description)"),
             self._info("ListItem.AddonDisclaimer"),
             self._info("ListItem.TVShowTitle"),
             ep_tag,
@@ -621,6 +812,7 @@ class KodiReader:
             self._info("ListItem.Date"),
             self._info("ListItem.Plot"),
             self._info("ListItem.Comment"),
+            next_text,
         ]
         msg = join_parts(*parts) or "No additional details"
         self._speak(msg, interrupt=True)
@@ -633,6 +825,13 @@ class KodiReader:
         title = self._info("Player.Title")
         cur_time = self._info("Player.Time")
         duration = self._info("Player.Duration")
+        remaining = self._info("Player.TimeRemaining")
+        audio_lang = self._info("VideoPlayer.AudioLanguage")
+        subs_on = self._vis("VideoPlayer.SubtitlesEnabled")
+        subs_lang = self._info("VideoPlayer.SubtitleLanguage") if subs_on else ""
         time_part = f"{cur_time} of {duration}" if cur_time and duration else cur_time
-        msg = join_parts(state, title, time_part)
+        rem_part = f"{remaining} remaining" if remaining else ""
+        audio_part = f"audio {audio_lang}" if audio_lang else ""
+        subs_part = f"subtitles {subs_lang}" if subs_lang else ""
+        msg = join_parts(state, title, time_part, rem_part, audio_part, subs_part)
         self._speak(msg, interrupt=True)

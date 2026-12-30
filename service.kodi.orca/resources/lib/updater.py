@@ -1,9 +1,10 @@
-"""Safe GitHub Releases auto-updater for Kodi Orca Screen Reader.
+"""Safe GitHub Releases auto-updater with ETag caching and persistent state.
 
 Checks the latest GitHub release for ``swarup-developer/kodi-orca-reader``,
-verifies the downloaded ZIP archive (safe paths, matching addon ID, Python
-byte-compilation), and replaces the installed add-on directory atomically
-while leaving ``userdata/addon_data`` untouched so user settings persist.
+caches ``ETag`` and ``last_check`` timestamps so Kodi restarts never exhaust
+GitHub API rate limits, verifies downloaded ZIP archives (path safety, matching
+add-on ID, Python byte-compilation), and swaps the add-on folder atomically
+while leaving ``userdata/addon_data`` untouched.
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ import os
 import re
 import shutil
 import tempfile
+import time
 import urllib.error
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -53,6 +55,40 @@ def is_newer_version(remote: str, local: str) -> bool:
     if rv is None or lv is None:
         return False
     return rv > lv
+
+
+def load_update_state(state_path: str | None) -> dict[str, object]:
+    if not state_path or not os.path.isfile(state_path):
+        return {}
+    try:
+        with open(state_path, "r", encoding="utf-8") as fh:
+            data = json.load(fh)
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def save_update_state(state_path: str | None, state: dict[str, object]) -> None:
+    if not state_path:
+        return
+    try:
+        os.makedirs(os.path.dirname(state_path), exist_ok=True)
+        tmp = f"{state_path}.tmp"
+        with open(tmp, "w", encoding="utf-8") as fh:
+            json.dump(state, fh, indent=2)
+        os.replace(tmp, state_path)
+    except Exception as exc:
+        LOGGER.debug("Could not persist update state: %s", exc)
+
+
+def should_check_now(state_path: str | None, interval_hours: int, now: float | None = None) -> bool:
+    """Return True if enough time has passed since the last persisted check."""
+    state = load_update_state(state_path)
+    last_check = float(state.get("last_check", 0.0) or 0.0)
+    current = time.time() if now is None else now
+    if last_check <= 0.0:
+        return True
+    return (current - last_check) >= max(1, int(interval_hours)) * 3600.0
 
 
 def _safe_extract_zip(zip_path: str, dest_dir: str) -> None:
@@ -98,22 +134,39 @@ def fetch_latest_release(
     *,
     repo: str = DEFAULT_REPO,
     timeout: float = 8.0,
+    state_path: str | None = None,
 ) -> UpdateInfo | None:
-    """Query GitHub Releases API. Returns ``UpdateInfo`` if a newer ZIP exists."""
+    """Query GitHub Releases API with ETag caching. Returns ``UpdateInfo`` if newer."""
+    state = load_update_state(state_path)
+    headers = {
+        "Accept": "application/vnd.github+json",
+        "User-Agent": f"{ADDON_ID}/{current_version}",
+    }
+    etag = state.get("etag")
+    if isinstance(etag, str) and etag:
+        headers["If-None-Match"] = etag
+
     url = f"https://api.github.com/repos/{repo}/releases/latest"
-    req = urllib.request.Request(
-        url,
-        headers={
-            "Accept": "application/vnd.github+json",
-            "User-Agent": f"{ADDON_ID}/{current_version}",
-        },
-    )
+    req = urllib.request.Request(url, headers=headers)
+    now_ts = time.time()
+
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
+            new_etag = resp.headers.get("ETag", "")
             data = json.loads(resp.read().decode("utf-8"))
+        state["last_check"] = now_ts
+        if new_etag:
+            state["etag"] = new_etag
+        save_update_state(state_path, state)
     except urllib.error.HTTPError as exc:
+        if exc.code == 304:
+            state["last_check"] = now_ts
+            save_update_state(state_path, state)
+            LOGGER.debug("Update check 304 Not Modified")
+            return None
         if exc.code == 404:
-            # No published release yet — not an error
+            state["last_check"] = now_ts
+            save_update_state(state_path, state)
             LOGGER.debug("No GitHub release published yet for %s", repo)
             return None
         LOGGER.warning("Update check HTTP error %s: %s", exc.code, exc)
@@ -179,7 +232,6 @@ def apply_zip_update(
         if not compileall.compile_dir(new_root, quiet=1, force=True):
             raise RuntimeError("Byte-compilation failed for update package")
 
-        # Swap safely using backup directory on same filesystem
         backup_dir = os.path.join(tmpdir, "backup")
         staged_dir = os.path.join(tmpdir, "staged")
         shutil.copytree(new_root, staged_dir)

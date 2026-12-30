@@ -1,6 +1,6 @@
 [project]
 name = "kodi-orca-reader"
-version = "1.2.0"
+version = "2.0.0"
 description = "Fast screen reader add-on for Kodi on Linux (Orca/Linda)"
 requires-python = ">=3.10"
 

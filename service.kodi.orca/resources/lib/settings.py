@@ -11,6 +11,7 @@ class ReaderSettings:
     enabled: bool = True
     backend: str = "auto"
     speech_rate: int = 0
+    punctuation: str = "some"
     interrupt_on_focus: bool = True
     announce_startup: bool = True
     play_sounds: bool = True
@@ -19,6 +20,8 @@ class ReaderSettings:
     speak_label2: bool = True
     speak_item_state: bool = True
     speak_folder_type: bool = True
+    speak_pvr_details: bool = True
+    speak_setting_help: bool = False
     speak_dialog_body: bool = True
     speak_notifications: bool = True
     speak_progress: bool = True
@@ -68,6 +71,7 @@ def load_settings(addon: Any) -> ReaderSettings:
         enabled=_get_bool(addon, "enabled", True),
         backend=_get_str(addon, "backend", "auto"),
         speech_rate=_get_int(addon, "speech_rate", 0, -100, 100),
+        punctuation=_get_str(addon, "punctuation", "some"),
         interrupt_on_focus=_get_bool(addon, "interrupt_on_focus", True),
         announce_startup=_get_bool(addon, "announce_startup", True),
         play_sounds=_get_bool(addon, "play_sounds", True),
@@ -76,6 +80,8 @@ def load_settings(addon: Any) -> ReaderSettings:
         speak_label2=_get_bool(addon, "speak_label2", True),
         speak_item_state=_get_bool(addon, "speak_item_state", True),
         speak_folder_type=_get_bool(addon, "speak_folder_type", True),
+        speak_pvr_details=_get_bool(addon, "speak_pvr_details", True),
+        speak_setting_help=_get_bool(addon, "speak_setting_help", False),
         speak_dialog_body=_get_bool(addon, "speak_dialog_body", True),
         speak_notifications=_get_bool(addon, "speak_notifications", True),
         speak_progress=_get_bool(addon, "speak_progress", True),

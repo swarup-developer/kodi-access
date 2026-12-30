@@ -1,4 +1,4 @@
-"""Kodi label cleaning and speech text formatting utilities."""
+"""Kodi label cleaning, path formatting, and speech text utilities."""
 
 from __future__ import annotations
 
@@ -10,17 +10,59 @@ _STYLE_TAG_RE = re.compile(
     re.IGNORECASE,
 )
 _CR_RE = re.compile(r"\[CR\]", re.IGNORECASE)
-_CHECKED_RE = re.compile(r"\((?:\*|•|x|X)\)|\[(?:x|X)\]")
-_UNCHECKED_RE = re.compile(r"\(\s\)|\[\s\]")
+_CHECKED_RE = re.compile(r"\((?:\*|•|x|X)\)|\[(?:x|X)\]|[☑✓]")
+_UNCHECKED_RE = re.compile(r"\(\s\)|\[\s\]|☐")
+_ZERO_WIDTH_RE = re.compile(r"[\u200b\u200c\u200d\ufeff]")
 _WHITESPACE_RE = re.compile(r"\s+")
 _SEPARATOR_RE = re.compile(r"\s*[|•·]+\s*")
 
+_SMART_TRANS = str.maketrans(
+    {
+        "\xa0": " ",
+        "\u2018": "'",
+        "\u2019": "'",
+        "\u201c": '"',
+        "\u201d": '"',
+        "\u2013": "-",
+        "\u2014": "-",
+        "\u2026": "...",
+    }
+)
 
-def clean_kodi_text(text: str | None) -> str:
-    """Strip Kodi formatting tags and collapse whitespace into natural speech text."""
+_ADDON_PATH_NAMES: tuple[tuple[str, str], ...] = (
+    ("addons://user/", "Installed add-ons"),
+    ("addons://all/", "All add-ons"),
+    ("addons://sources/video/", "Video add-ons"),
+    ("addons://sources/audio/", "Music add-ons"),
+    ("addons://sources/image/", "Picture add-ons"),
+    ("addons://sources/executable/", "Program add-ons"),
+    ("addons://sources/game/", "Game add-ons"),
+    ("addons://repos/", "Repositories"),
+    ("addons://install/", "Install from repository"),
+    ("addons://recently_updated/", "Recently updated add-ons"),
+    ("addons://outdated/", "Available updates"),
+    ("addons://disabled/", "Disabled add-ons"),
+    ("addons://search/", "Add-on search"),
+    ("addons://", "Add-ons"),
+)
+
+
+def strip_kodi_markup(text: str | None) -> str:
+    """Strip Kodi formatting tags while preserving exact characters and trailing spaces."""
     if not text:
         return ""
-    value = _CR_RE.sub(", ", text)
+    value = _COLOR_TAG_RE.sub("", text)
+    value = _STYLE_TAG_RE.sub("", value)
+    return value
+
+
+def clean_kodi_text(text: str | None) -> str:
+    """Strip Kodi formatting tags, normalize unicode, and collapse whitespace."""
+    if not text:
+        return ""
+    value = text.translate(_SMART_TRANS)
+    value = _ZERO_WIDTH_RE.sub("", value)
+    value = _CR_RE.sub(", ", value)
     value = _COLOR_TAG_RE.sub("", value)
     value = _STYLE_TAG_RE.sub("", value)
     value = _CHECKED_RE.sub(" checked ", value)
@@ -78,6 +120,31 @@ def format_friendly_label(label: str | None) -> str:
     if cleaned == "..":
         return "Parent folder"
     return cleaned
+
+
+def format_friendly_path(path: str | None) -> str:
+    """Turn raw Kodi virtual URIs like 'addons://user/' into readable names."""
+    if not path:
+        return ""
+    raw = path.strip()
+    low = raw.lower()
+    for prefix, friendly in _ADDON_PATH_NAMES:
+        if low == prefix or low == prefix.rstrip("/"):
+            return friendly
+        if low.startswith(prefix) and prefix != "addons://":
+            tail = raw[len(prefix):].strip("/").replace(".", " ").replace("_", " ")
+            return join_parts(friendly, tail)
+    if low.startswith("special://home"):
+        return "Kodi home folder"
+    if low.startswith("special://"):
+        return raw.split("://", 1)[1].strip("/").replace("/", ", ")
+    if low.startswith("plugin://"):
+        return raw.split("://", 1)[1].strip("/").replace(".", " ")
+    # Regular filesystem path: speak the last 2 components concisely
+    if "/" in raw:
+        segs = [s for s in raw.split("/") if s]
+        return ", ".join(segs[-2:]) if segs else "Root"
+    return clean_kodi_text(raw)
 
 
 def format_episode_tag(season: str | None, episode: str | None) -> str:

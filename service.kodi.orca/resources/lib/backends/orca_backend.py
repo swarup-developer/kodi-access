@@ -230,6 +230,7 @@ class OrcaBackend(SpeechBackend):
                     ORCA_OBJ_PATH,
                     "--method",
                     f"{ORCA_IFACE}.PresentMessage",
+                    "--",
                     text,
                 ],
                 capture_output=True,

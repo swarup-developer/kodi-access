@@ -110,3 +110,39 @@ def test_explicit_backend_selection_and_repeat():
         assert espeak.rate == 25
     finally:
         mgr.close()
+
+
+def test_important_queue_survives_focus_interrupts_and_stop_targets_active():
+    import threading
+
+    started = threading.Event()
+    gate = threading.Event()
+
+    class BlockingBackend(StubBackend):
+        def speak(self, text: str, interrupt: bool = True) -> bool:
+            if not self.calls:
+                started.set()
+                gate.wait(timeout=1.0)
+            return super().speak(text, interrupt)
+
+    orca = BlockingBackend("orca")
+    espeak = StubBackend("espeak-ng")
+    mgr = SpeechManager(mode="auto", backends=[orca, espeak])
+    try:
+        mgr.speak("Kodi Orca Reader ready", interrupt=False, important=True)
+        assert started.wait(timeout=1.0)
+        mgr.speak("Notification, Saved", interrupt=False, important=True)
+        mgr.speak("Home, Movies", interrupt=True)
+        gate.set()
+        assert _wait_until(lambda: len(orca.calls) == 3)
+        texts = [c[0] for c in orca.calls]
+        assert "Kodi Orca Reader ready" in texts
+        assert "Notification, Saved" in texts
+        assert "Home, Movies" in texts
+
+        mgr.stop()
+        assert orca.stopped == 1
+        assert espeak.stopped == 0
+    finally:
+        gate.set()
+        mgr.close()

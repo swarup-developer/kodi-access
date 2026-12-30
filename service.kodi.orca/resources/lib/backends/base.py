@@ -25,5 +25,8 @@ class SpeechBackend(ABC):
     def set_rate(self, rate: int) -> None:
         """Optional speech rate adjustment (-100..100)."""
 
+    def set_punctuation(self, mode: str) -> None:
+        """Optional punctuation verbosity ('none', 'some', 'all')."""
+
     def close(self) -> None:
         """Release any held resources."""

@@ -33,6 +33,20 @@
           </constraints>
           <control type="slider" format="integer"/>
         </setting>
+        <setting id="punctuation" type="string" label="30047" help="">
+          <level>0</level>
+          <default>some</default>
+          <constraints>
+            <options>
+              <option label="30048">none</option>
+              <option label="30049">some</option>
+              <option label="30050">all</option>
+            </options>
+          </constraints>
+          <control type="list" format="string">
+            <heading>30047</heading>
+          </control>
+        </setting>
         <setting id="interrupt_on_focus" type="boolean" label="30013" help="">
           <level>0</level>
           <default>true</default>
@@ -75,6 +89,16 @@
         <setting id="speak_folder_type" type="boolean" label="30044" help="">
           <level>0</level>
           <default>true</default>
+          <control type="toggle"/>
+        </setting>
+        <setting id="speak_pvr_details" type="boolean" label="30051" help="">
+          <level>0</level>
+          <default>true</default>
+          <control type="toggle"/>
+        </setting>
+        <setting id="speak_setting_help" type="boolean" label="30052" help="">
+          <level>0</level>
+          <default>false</default>
           <control type="toggle"/>
         </setting>
         <setting id="speak_dialog_body" type="boolean" label="30032" help="">

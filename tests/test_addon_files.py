@@ -40,6 +40,10 @@ def test_keymap_xml_valid():
     assert any("REPEAT" in a for a in actions)
     assert any("EXTRA" in a for a in actions)
     assert any("SETTINGS" in a for a in actions)
+    assert any("BACKEND" in a for a in actions)
+    assert any("DATETIME" in a for a in actions)
+    assert any("RATE_UP" in a for a in actions)
+    assert any("RATE_DOWN" in a for a in actions)
 
 
 def test_keymap_install_and_remove(tmp_path):

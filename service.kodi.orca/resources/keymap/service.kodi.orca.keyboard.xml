@@ -7,9 +7,18 @@
       <f12 mod="ctrl">NotifyAll(service.kodi.orca,SETTINGS)</f12>
       <f1 mod="ctrl">NotifyAll(service.kodi.orca,HELP)</f1>
       <w mod="ctrl,shift">NotifyAll(service.kodi.orca,WHERE)</w>
+      <p mod="ctrl,shift">NotifyAll(service.kodi.orca,PATH)</p>
       <t mod="ctrl,shift">NotifyAll(service.kodi.orca,PLAYBACK)</t>
+      <d mod="ctrl,shift">NotifyAll(service.kodi.orca,DATETIME)</d>
+      <c mod="ctrl,shift">NotifyAll(service.kodi.orca,DATETIME)</c>
+      <b mod="ctrl,shift">NotifyAll(service.kodi.orca,BACKEND)</b>
+      <i mod="ctrl,shift">NotifyAll(service.kodi.orca,STATUS)</i>
       <s mod="ctrl,shift">NotifyAll(service.kodi.orca,STOP)</s>
       <u mod="ctrl,shift">NotifyAll(service.kodi.orca,CHECK_UPDATE)</u>
+      <r mod="ctrl,shift">NotifyAll(service.kodi.orca,RELOAD)</r>
+      <plus mod="alt,shift">NotifyAll(service.kodi.orca,RATE_UP)</plus>
+      <equals mod="alt,shift">NotifyAll(service.kodi.orca,RATE_UP)</equals>
+      <minus mod="alt,shift">NotifyAll(service.kodi.orca,RATE_DOWN)</minus>
     </keyboard>
   </global>
 </keymap>
