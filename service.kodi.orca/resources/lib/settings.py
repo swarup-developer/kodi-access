@@ -1,0 +1,78 @@
+"""Typed settings wrapper for Kodi Orca Screen Reader."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any
+
+
+@dataclass
+class ReaderSettings:
+    enabled: bool = True
+    backend: str = "auto"
+    interrupt_on_focus: bool = True
+    speak_list_count: bool = True
+    speak_label2: bool = True
+    speak_dialog_body: bool = True
+    speak_notifications: bool = True
+    speak_progress: bool = True
+    speak_playback: bool = True
+    speak_volume: bool = True
+    speak_keyboard_text: bool = True
+    poll_interval_ms: int = 75
+    progress_interval_sec: int = 4
+    speech_rate: int = 0
+    auto_install_keymap: bool = True
+    announce_startup: bool = True
+    debug_logging: bool = False
+
+
+def _get_bool(addon: Any, setting_id: str, default: bool) -> bool:
+    try:
+        raw = addon.getSetting(setting_id)
+        if raw == "":
+            return default
+        return raw.strip().lower() in {"true", "1", "yes"}
+    except Exception:
+        return default
+
+
+def _get_int(addon: Any, setting_id: str, default: int, lo: int, hi: int) -> int:
+    try:
+        raw = addon.getSetting(setting_id)
+        if raw == "":
+            return default
+        return max(lo, min(hi, int(float(raw))))
+    except Exception:
+        return default
+
+
+def _get_str(addon: Any, setting_id: str, default: str) -> str:
+    try:
+        raw = addon.getSetting(setting_id)
+        return raw.strip() if raw else default
+    except Exception:
+        return default
+
+
+def load_settings(addon: Any) -> ReaderSettings:
+    """Load settings safely from an ``xbmcaddon.Addon`` instance."""
+    return ReaderSettings(
+        enabled=_get_bool(addon, "enabled", True),
+        backend=_get_str(addon, "backend", "auto"),
+        interrupt_on_focus=_get_bool(addon, "interrupt_on_focus", True),
+        speak_list_count=_get_bool(addon, "speak_list_count", True),
+        speak_label2=_get_bool(addon, "speak_label2", True),
+        speak_dialog_body=_get_bool(addon, "speak_dialog_body", True),
+        speak_notifications=_get_bool(addon, "speak_notifications", True),
+        speak_progress=_get_bool(addon, "speak_progress", True),
+        speak_playback=_get_bool(addon, "speak_playback", True),
+        speak_volume=_get_bool(addon, "speak_volume", True),
+        speak_keyboard_text=_get_bool(addon, "speak_keyboard_text", True),
+        poll_interval_ms=_get_int(addon, "poll_interval_ms", 75, 40, 300),
+        progress_interval_sec=_get_int(addon, "progress_interval_sec", 4, 2, 15),
+        speech_rate=_get_int(addon, "speech_rate", 0, -100, 100),
+        auto_install_keymap=_get_bool(addon, "auto_install_keymap", True),
+        announce_startup=_get_bool(addon, "announce_startup", True),
+        debug_logging=_get_bool(addon, "debug_logging", False),
+    )

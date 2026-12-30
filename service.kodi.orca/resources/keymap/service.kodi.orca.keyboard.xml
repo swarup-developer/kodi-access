@@ -1,0 +1,14 @@
+<keymap>
+  <global>
+    <keyboard>
+      <f12>NotifyAll(service.kodi.orca,TOGGLE_ON_OFF)</f12>
+      <f12 mod="shift">NotifyAll(service.kodi.orca,REPEAT)</f12>
+      <f12 mod="alt">NotifyAll(service.kodi.orca,EXTRA)</f12>
+      <f12 mod="ctrl">NotifyAll(service.kodi.orca,SETTINGS)</f12>
+      <f1 mod="ctrl">NotifyAll(service.kodi.orca,HELP)</f1>
+      <w mod="ctrl,shift">NotifyAll(service.kodi.orca,WHERE)</w>
+      <t mod="ctrl,shift">NotifyAll(service.kodi.orca,PLAYBACK)</t>
+      <s mod="ctrl,shift">NotifyAll(service.kodi.orca,STOP)</s>
+    </keyboard>
+  </global>
+</keymap>

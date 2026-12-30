@@ -1,0 +1,9 @@
+[project]
+name = "kodi-orca-reader"
+version = "1.0.0"
+description = "Lightweight, fast Kodi screen reader add-on with native Orca/Linda D-Bus integration and speech-dispatcher/espeak-ng fallbacks"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["service.kodi.orca/resources/lib"]

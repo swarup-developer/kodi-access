@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<settings version="1">
+  <section id="service.kodi.orca" label="30000" help="">
+    <category id="general" label="30001" help="">
+      <group id="1" label="30002">
+        <setting id="enabled" type="boolean" label="30010" help="">
+          <level>0</level>
+          <default>true</default>
+          <control type="toggle"/>
+        </setting>
+        <setting id="backend" type="string" label="30011" help="">
+          <level>0</level>
+          <default>auto</default>
+          <constraints>
+            <options>
+              <option label="30020">auto</option>
+              <option label="30021">orca</option>
+              <option label="30022">speechd</option>
+              <option label="30023">espeak-ng</option>
+            </options>
+          </constraints>
+          <control type="list" format="string">
+            <heading>30011</heading>
+          </control>
+        </setting>
+        <setting id="speech_rate" type="integer" label="30012" help="">
+          <level>0</level>
+          <default>0</default>
+          <constraints>
+            <minimum>-100</minimum>
+            <step>10</step>
+            <maximum>100</maximum>
+          </constraints>
+          <control type="slider" format="integer"/>
+        </setting>
+        <setting id="interrupt_on_focus" type="boolean" label="30013" help="">
+          <level>0</level>
+          <default>true</default>
+          <control type="toggle"/>
+        </setting>
+        <setting id="announce_startup" type="boolean" label="30014" help="">
+          <level>0</level>
+          <default>true</default>
+          <control type="toggle"/>
+        </setting>
+        <setting id="auto_install_keymap" type="boolean" label="30015" help="">
+          <level>0</level>
+          <default>true</default>
+          <control type="toggle"/>
+        </setting>
+      </group>
+    </category>
+    <category id="verbosity" label="30003" help="">
+      <group id="1" label="30004">
+        <setting id="speak_list_count" type="boolean" label="30030" help="">
+          <level>0</level>
+          <default>true</default>
+          <control type="toggle"/>
+        </setting>
+        <setting id="speak_label2" type="boolean" label="30031" help="">
+          <level>0</level>
+          <default>true</default>
+          <control type="toggle"/>
+        </setting>
+        <setting id="speak_dialog_body" type="boolean" label="30032" help="">
+          <level>0</level>
+          <default>true</default>
+          <control type="toggle"/>
+        </setting>
+        <setting id="speak_notifications" type="boolean" label="30033" help="">
+          <level>0</level>
+          <default>true</default>
+          <control type="toggle"/>
+        </setting>
+        <setting id="speak_progress" type="boolean" label="30034" help="">
+          <level>0</level>
+          <default>true</default>
+          <control type="toggle"/>
+        </setting>
+        <setting id="speak_playback" type="boolean" label="30035" help="">
+          <level>0</level>
+          <default>true</default>
+          <control type="toggle"/>
+        </setting>
+        <setting id="speak_volume" type="boolean" label="30036" help="">
+          <level>0</level>
+          <default>true</default>
+          <control type="toggle"/>
+        </setting>
+        <setting id="speak_keyboard_text" type="boolean" label="30037" help="">
+          <level>0</level>
+          <default>true</default>
+          <control type="toggle"/>
+        </setting>
+      </group>
+    </category>
+    <category id="advanced" label="30005" help="">
+      <group id="1" label="30006">
+        <setting id="poll_interval_ms" type="integer" label="30040" help="">
+          <level>1</level>
+          <default>75</default>
+          <constraints>
+            <minimum>40</minimum>
+            <step>5</step>
+            <maximum>300</maximum>
+          </constraints>
+          <control type="slider" format="integer"/>
+        </setting>
+        <setting id="progress_interval_sec" type="integer" label="30041" help="">
+          <level>1</level>
+          <default>4</default>
+          <constraints>
+            <minimum>2</minimum>
+            <step>1</step>
+            <maximum>15</maximum>
+          </constraints>
+          <control type="slider" format="integer"/>
+        </setting>
+        <setting id="debug_logging" type="boolean" label="30042" help="">
+          <level>1</level>
+          <default>false</default>
+          <control type="toggle"/>
+        </setting>
+      </group>
+    </category>
+  </section>
+</settings>

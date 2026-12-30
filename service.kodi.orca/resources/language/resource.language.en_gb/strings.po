@@ -1,0 +1,119 @@
+# Kodi Media Center language file
+# Addon Name: Kodi Orca Screen Reader
+# Addon id: service.kodi.orca
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: en_GB\n"
+
+msgctxt "#30000"
+msgid "Kodi Orca Screen Reader"
+msgstr ""
+
+msgctxt "#30001"
+msgid "General"
+msgstr ""
+
+msgctxt "#30002"
+msgid "Speech Engine"
+msgstr ""
+
+msgctxt "#30003"
+msgid "Verbosity"
+msgstr ""
+
+msgctxt "#30004"
+msgid "Announcements"
+msgstr ""
+
+msgctxt "#30005"
+msgid "Advanced"
+msgstr ""
+
+msgctxt "#30006"
+msgid "Timing & Diagnostics"
+msgstr ""
+
+msgctxt "#30010"
+msgid "Enable screen reader"
+msgstr ""
+
+msgctxt "#30011"
+msgid "Speech backend"
+msgstr ""
+
+msgctxt "#30012"
+msgid "Speech rate (Speech Dispatcher / eSpeak-NG)"
+msgstr ""
+
+msgctxt "#30013"
+msgid "Interrupt speech when focus changes"
+msgstr ""
+
+msgctxt "#30014"
+msgid "Announce when ready on startup"
+msgstr ""
+
+msgctxt "#30015"
+msgid "Auto-install keyboard shortcuts"
+msgstr ""
+
+msgctxt "#30020"
+msgid "Auto (Orca/Linda, then fallbacks)"
+msgstr ""
+
+msgctxt "#30021"
+msgid "Orca / Linda (D-Bus)"
+msgstr ""
+
+msgctxt "#30022"
+msgid "Speech Dispatcher"
+msgstr ""
+
+msgctxt "#30023"
+msgid "eSpeak-NG"
+msgstr ""
+
+msgctxt "#30030"
+msgid "Speak list item position (X of Y)"
+msgstr ""
+
+msgctxt "#30031"
+msgid "Speak secondary label (Label2)"
+msgstr ""
+
+msgctxt "#30032"
+msgid "Speak dialog headings and messages"
+msgstr ""
+
+msgctxt "#30033"
+msgid "Speak toast notifications"
+msgstr ""
+
+msgctxt "#30034"
+msgid "Speak progress dialog percentage"
+msgstr ""
+
+msgctxt "#30035"
+msgid "Speak playback state changes"
+msgstr ""
+
+msgctxt "#30036"
+msgid "Speak volume and mute changes"
+msgstr ""
+
+msgctxt "#30037"
+msgid "Speak virtual keyboard and numeric input"
+msgstr ""
+
+msgctxt "#30040"
+msgid "Poll interval (ms)"
+msgstr ""
+
+msgctxt "#30041"
+msgid "Progress update interval (seconds)"
+msgstr ""
+
+msgctxt "#30042"
+msgid "Enable debug logging"
+msgstr ""
