@@ -45,6 +45,33 @@ _VER_RE = re.compile(r"(\d+)\.(\d+)(?:\.(\d+))?")
 _REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
 _SHA256_RE = re.compile(r"^sha256:([0-9a-fA-F]{64})$")
 _UNSAFE_XML_RE = re.compile(rb"<!(?:DOCTYPE|ENTITY)\b", re.IGNORECASE)
+_MD_LINK_RE = re.compile(r"\[([^\]]+)\]\([^)]+\)")
+_MD_NOISE_RE = re.compile(r"[#*_`]+")
+_WS_RE = re.compile(r"\s+")
+
+
+def format_whats_new(notes: str | None, *, max_chars: int = 240) -> str:
+    """Convert markdown release notes into a concise spoken 'What's new' summary."""
+    if not notes:
+        return ""
+    lines: list[str] = []
+    for raw in notes.splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        if line.lower().startswith("what's new") or line.lower().startswith("whats new"):
+            continue
+        line = line.lstrip("-•* ").strip()
+        line = _MD_LINK_RE.sub(r"\1", line)
+        line = _MD_NOISE_RE.sub("", line).strip()
+        if line:
+            lines.append(line.rstrip("."))
+    summary = ". ".join(lines)
+    summary = _WS_RE.sub(" ", summary).strip()
+    if len(summary) <= max_chars:
+        return summary
+    cut = summary[:max_chars].rsplit(" ", 1)[0].rstrip(".,;:")
+    return f"{cut}..."
 
 _ALLOWED_DOWNLOAD_HOSTS = frozenset(
     {
@@ -448,7 +475,7 @@ def download_and_install_update(
     info: UpdateInfo,
     target_addon_dir: str,
     *,
-    current_version: str = "0.0.0",
+    current_version: str,
     timeout: float = 25.0,
     downloader: Callable[[str, str, float], None] | None = None,
 ) -> str:

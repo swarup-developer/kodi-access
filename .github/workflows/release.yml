@@ -1,0 +1,68 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install pytest
+        run: python -m pip install --upgrade pytest
+
+      - name: Byte-compile and run tests
+        run: |
+          python -m compileall -q service.kodi.orca
+          pytest -v
+
+      - name: Read version dynamically from addon.xml
+        id: meta
+        run: |
+          VERSION="$(python -c 'import xml.etree.ElementTree as ET; print(ET.parse("service.kodi.orca/addon.xml").getroot().attrib["version"])')"
+          ADDON_ID="$(python -c 'import xml.etree.ElementTree as ET; print(ET.parse("service.kodi.orca/addon.xml").getroot().attrib["id"])')"
+          TAG="v${VERSION}"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "addon_id=${ADDON_ID}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "Detected ${ADDON_ID} version ${VERSION} (tag ${TAG})"
+
+      - name: Check if release already exists
+        id: check_release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "${{ steps.meta.outputs.tag }}" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "Release ${{ steps.meta.outputs.tag }} already exists; skipping."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build release ZIP and short What's New
+        if: steps.check_release.outputs.exists == 'false'
+        run: |
+          python tools/build_zip.py
+          python tools/extract_whats_new.py "${{ steps.meta.outputs.version }}" > release_notes.md
+          sha256sum "dist/${{ steps.meta.outputs.addon_id }}-${{ steps.meta.outputs.version }}.zip"
+          cat release_notes.md
+
+      - name: Publish GitHub Release with ZIP
+        if: steps.check_release.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ steps.meta.outputs.tag }}" \
+            "dist/${{ steps.meta.outputs.addon_id }}-${{ steps.meta.outputs.version }}.zip" \
+            --title "${{ steps.meta.outputs.tag }}" \
+            --notes-file release_notes.md

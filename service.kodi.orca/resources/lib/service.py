@@ -23,7 +23,12 @@ from keymap_manager import install_keymap, remove_keymap
 from reader import KodiReader
 from settings import load_settings
 from sounds import SoundPlayer
-from updater import download_and_install_update, fetch_latest_release, should_check_now
+from updater import (
+    download_and_install_update,
+    fetch_latest_release,
+    format_whats_new,
+    should_check_now,
+)
 
 ADDON_ID = "service.kodi.orca"
 HELP_TEXT = (
@@ -129,21 +134,13 @@ class KodiOrcaService(xbmc.Monitor):
         self._pending_reload_version: str | None = None
         self._manual_reload_requested = False
         self._consecutive_poll_errors = 0
-        # First background check waits 30s after Kodi startup, and respects persisted interval
-        self._next_update_check = time.monotonic() + 30.0
+        # Always check once shortly after Kodi opens (uses ETag so 304 is instant and free)
+        self._startup_check_pending = True
+        self._next_update_check = time.monotonic() + 3.0
 
     def _read_current_version(self) -> str:
         try:
-            import re
-            import xml.etree.ElementTree as ET
-
-            xml_path = os.path.join(self._addon_path, "addon.xml")
-            with open(xml_path, "rb") as fh:
-                raw = fh.read(256 * 1024)
-            if re.search(rb"<!(?:DOCTYPE|ENTITY)\b", raw, re.IGNORECASE):
-                return pkg_meta.__version__
-            root = ET.fromstring(raw)
-            return root.attrib.get("version", pkg_meta.__version__)
+            return pkg_meta.get_version(os.path.join(self._addon_path, "addon.xml"))
         except Exception:
             return pkg_meta.__version__
 
@@ -162,8 +159,8 @@ class KodiOrcaService(xbmc.Monitor):
         hours = max(1, int(self._settings.update_interval_hours))
         self._next_update_check = time.monotonic() + hours * 3600.0
 
-    def _start_update_check(self, *, manual: bool = False) -> None:
-        if not manual and not should_check_now(
+    def _start_update_check(self, *, manual: bool = False, force: bool = False) -> None:
+        if not manual and not force and not should_check_now(
             self._update_state_path, self._settings.update_interval_hours
         ):
             self._schedule_next_update()
@@ -201,11 +198,16 @@ class KodiOrcaService(xbmc.Monitor):
 
             self._logger.info("Update found: %s (current %s)", info.version, self._version)
             self._sounds.play("update")
-            self._speech.speak(
-                f"Update found, version {info.version}. Installing.",
-                interrupt=False,
-                important=True,
-            )
+            whats_new = format_whats_new(info.notes)
+            if whats_new:
+                announce = (
+                    f"Update found, version {info.version}. "
+                    f"What's new: {whats_new}. Installing."
+                )
+            else:
+                announce = f"Update found, version {info.version}. Installing."
+            self._speech.speak(announce, interrupt=False, important=True)
+
             new_version = download_and_install_update(
                 info,
                 self._addon_path,
@@ -263,7 +265,9 @@ class KodiOrcaService(xbmc.Monitor):
         globals()["SoundPlayer"] = new_sounds_mod.SoundPlayer
         globals()["fetch_latest_release"] = new_updater_mod.fetch_latest_release
         globals()["download_and_install_update"] = new_updater_mod.download_and_install_update
+        globals()["format_whats_new"] = new_updater_mod.format_whats_new
         globals()["should_check_now"] = new_updater_mod.should_check_now
+        globals()["pkg_meta"] = importlib.import_module("__init__")
         globals()["SpeechManager"] = new_manager_mod.SpeechManager
         globals()["KodiReader"] = new_reader_mod.KodiReader
 
@@ -435,7 +439,9 @@ class KodiOrcaService(xbmc.Monitor):
                     self._sounds.play("error")
 
             if self._settings.auto_update and time.monotonic() >= self._next_update_check:
-                self._start_update_check(manual=False)
+                is_startup = self._startup_check_pending
+                self._startup_check_pending = False
+                self._start_update_check(manual=False, force=is_startup)
 
             try:
                 self._reader.poll()

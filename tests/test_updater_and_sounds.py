@@ -14,6 +14,7 @@ from updater import (
     _verify_sha256,
     apply_zip_update,
     download_and_install_update,
+    format_whats_new,
     is_newer_version,
     load_update_state,
     parse_version,
@@ -168,3 +169,32 @@ def test_security_url_repo_sha256_and_downgrade_checks(tmp_path):
             current_version="2.0.0",
             downloader=lambda url, dest, timeout: pathlib.Path(dest).write_bytes(src_zip.read_bytes()),
         )
+
+
+def test_dynamic_version_and_whats_new_formatting():
+    import importlib.util
+    import xml.etree.ElementTree as ET
+
+    pkg_init = importlib.util.spec_from_file_location(
+        "orca_pkg_init_check", str(ADDON / "resources" / "lib" / "__init__.py")
+    )
+    mod = importlib.util.module_from_spec(pkg_init)
+    pkg_init.loader.exec_module(mod)
+
+    xml_ver = ET.parse(ADDON / "addon.xml").getroot().attrib["version"]
+    assert mod.get_version() == xml_ver
+    assert mod.__version__ == xml_ver
+
+    raw_notes = "What's New\n- **Faster** startup\n- Fixed `parent folder` reading\n"
+    formatted = format_whats_new(raw_notes)
+    assert formatted == "Faster startup. Fixed parent folder reading"
+    assert len(format_whats_new("word " * 100, max_chars=80)) <= 83
+
+    extract_spec = importlib.util.spec_from_file_location(
+        "extract_whats_new_mod", str(ROOT / "tools" / "extract_whats_new.py")
+    )
+    ext_mod = importlib.util.module_from_spec(extract_spec)
+    extract_spec.loader.exec_module(ext_mod)
+    assert ext_mod.get_addon_version() == xml_ver
+    notes = ext_mod.extract_whats_new(xml_ver)
+    assert notes.startswith("What's New\n-")
