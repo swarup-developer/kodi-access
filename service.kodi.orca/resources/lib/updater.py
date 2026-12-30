@@ -38,8 +38,9 @@ from typing import Callable
 
 LOGGER = logging.getLogger("kodi_orca.updater")
 
-DEFAULT_REPO = "swarup-developer/kodi-orca-reader"
+DEFAULT_REPO = "swarup-developer/kodi-access"
 ADDON_ID = "service.kodi.orca"
+ZIP_PREFIX = "kodi-access"
 
 _VER_RE = re.compile(r"(\d+)\.(\d+)(?:\.(\d+))?")
 _REPO_RE = re.compile(r"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
@@ -392,7 +393,7 @@ def fetch_latest_release(
         if not isinstance(asset, dict):
             continue
         name = str(asset.get("name") or "")
-        if name.endswith(".zip") and ADDON_ID in name:
+        if name.endswith(".zip") and (ZIP_PREFIX in name or ADDON_ID in name):
             zip_asset = asset
             break
     if zip_asset is None:

@@ -54,7 +54,7 @@ jobs:
         run: |
           python tools/build_zip.py
           python tools/extract_whats_new.py "${{ steps.meta.outputs.version }}" > release_notes.md
-          sha256sum "dist/${{ steps.meta.outputs.addon_id }}-${{ steps.meta.outputs.version }}.zip"
+          sha256sum "dist/kodi-access-${{ steps.meta.outputs.version }}.zip"
           cat release_notes.md
 
       - name: Publish GitHub Release with ZIP
@@ -63,6 +63,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "${{ steps.meta.outputs.tag }}" \
-            "dist/${{ steps.meta.outputs.addon_id }}-${{ steps.meta.outputs.version }}.zip" \
+            "dist/kodi-access-${{ steps.meta.outputs.version }}.zip" \
             --title "${{ steps.meta.outputs.tag }}" \
             --notes-file release_notes.md

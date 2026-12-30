@@ -54,7 +54,7 @@ def test_apply_zip_update_replaces_atomically(tmp_path):
     )
     (target / "old_file.txt").write_text("old", encoding="utf-8")
 
-    zip_path = tmp_path / "service.kodi.orca-1.5.0.zip"
+    zip_path = tmp_path / "kodi-access-1.5.0.zip"
     with zipfile.ZipFile(zip_path, "w") as zf:
         zf.writestr(
             "service.kodi.orca/addon.xml",
@@ -136,14 +136,14 @@ def test_security_rejects_backslash_traversal_and_dtd(tmp_path):
 
 
 def test_security_url_repo_sha256_and_downgrade_checks(tmp_path):
-    assert _validate_repo("swarup-developer/kodi-orca-reader") == "swarup-developer/kodi-orca-reader"
+    assert _validate_repo("swarup-developer/kodi-access") == "swarup-developer/kodi-access"
     with pytest.raises(ValueError):
         _validate_repo("bad/repo/extra")
     with pytest.raises(ValueError):
         _validate_github_https_url("http://github.com/a/b.zip")
     with pytest.raises(ValueError):
         _validate_github_https_url("https://evil.example.com/a.zip")
-    assert _validate_github_https_url("https://github.com/swarup-developer/kodi-orca-reader/releases/download/v2.0.0/a.zip")
+    assert _validate_github_https_url("https://github.com/swarup-developer/kodi-access/releases/download/v2.0.0/a.zip")
 
     # Verify SHA-256 enforcement and downgrade blocking
     target = tmp_path / "service.kodi.orca"
@@ -158,7 +158,7 @@ def test_security_url_repo_sha256_and_downgrade_checks(tmp_path):
 
     info = UpdateInfo(
         version="1.0.0",
-        download_url="https://github.com/swarup-developer/kodi-orca-reader/releases/download/v1.0.0/pkg.zip",
+        download_url="https://github.com/swarup-developer/kodi-access/releases/download/v1.0.0/pkg.zip",
         asset_name="../../should_be_ignored.zip",
         sha256=digest,
     )

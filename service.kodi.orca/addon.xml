@@ -16,6 +16,6 @@
       <license>GPL-2.0-or-later</license>
       <summary lang="en_GB">Fast screen reader add-on for Kodi on Linux (Orca/Linda)</summary>
       <description lang="en_GB">Complete, ultra-fast screen reader for Kodi on Linux. Reads windows, menus, add-ons, Add-on Information action buttons, file browser, parent folders, dialogs, settings, weather, OSD, sliders, virtual keyboard, notifications, progress, playback, seeking, and volume directly through Orca/Linda on D-Bus, with Speech Dispatcher and eSpeak-NG fallbacks, CC0 sound cues, and seamless hot-reload auto-updates.</description>
-      <source>https://github.com/swarup-developer/kodi-orca-reader</source>
+      <source>https://github.com/swarup-developer/kodi-access</source>
    </extension>
 </addon>

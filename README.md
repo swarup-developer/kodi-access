@@ -38,14 +38,14 @@ No API keys, no internet needed for speech, and no extra media players (`mplayer
 Once a release ZIP is available, download it and do this in Kodi:
 
 1. Open **Kodi** → **Add-ons** → **Install from zip file**.
-2. Choose the downloaded `service.kodi.orca-*.zip` file.
+2. Choose the downloaded `kodi-access-*.zip` file.
 3. Wait a second — you will hear a chime and *"Kodi Orca Reader ready"*.
 
 ### Option 2: Using the installer script
 
 ```bash
-git clone https://github.com/swarup-developer/kodi-orca-reader.git
-cd kodi-orca-reader
+git clone https://github.com/swarup-developer/kodi-access.git
+cd kodi-access
 ./install.sh --disable-old-tts
 ```
 

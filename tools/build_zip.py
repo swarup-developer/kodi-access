@@ -20,7 +20,7 @@ def build_zip() -> pathlib.Path:
     version = attrib["version"]
 
     DIST_DIR.mkdir(parents=True, exist_ok=True)
-    out_zip = DIST_DIR / f"{addon_id}-{version}.zip"
+    out_zip = DIST_DIR / f"kodi-access-{version}.zip"
     if out_zip.exists():
         out_zip.unlink()
 

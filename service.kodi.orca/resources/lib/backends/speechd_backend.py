@@ -78,7 +78,7 @@ class SpeechDispatcherBackend(SpeechBackend):
             return None
         if self._client is None:
             try:
-                client = self._speechd_mod.SSIPClient("kodi-orca-reader")
+                client = self._speechd_mod.SSIPClient("kodi-access")
                 punct = self._punctuation_enum()
                 if punct is not None:
                     client.set_punctuation(punct)

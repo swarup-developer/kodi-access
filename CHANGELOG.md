@@ -9,7 +9,7 @@ Version numbers are sourced dynamically from `service.kodi.orca/addon.xml`.
 
 ### What's New
 - **Startup Auto-Update with Spoken What's New:** Checks for updates automatically when Kodi opens (using `ETag` caching), reads a concise summary of what changed, verifies SHA-256 integrity, installs safely, and hot-reloads the screen reader **without restarting Kodi**. Stays silent when already up to date.
-- **Dynamic Versioning & Auto-Release Pipeline:** Single source of truth in `addon.xml` (`get_version()`), paired with a GitHub Actions workflow that builds `service.kodi.orca-<version>.zip` and publishes release notes automatically on push to `main`.
+- **Dynamic Versioning & Auto-Release Pipeline:** Single source of truth in `addon.xml` (`get_version()`), paired with a GitHub Actions workflow that builds `kodi-access-<version>.zip` and publishes release notes automatically on push to `main`.
 - **Smart Focus vs. Button Detection:** Moving to action buttons (`OK`, `Cancel`, `New folder` in File Browser, sideblade buttons like `Sort by`, or Add-on/Media Info actions) now reads the button itself instead of repeating stale list items.
 - **Complete Kodi 21 Estuary Coverage:** Verified support across all major screens and dialogs, including Add-on Browser, Add-on Info, File Browser, OSD settings (`Video`, `Audio`, `Subtitle`, `Color`), Bookmarks, Player Info, PVR Channels/EPG, Weather, System Info, Event Log, Login, Screen Calibration, and Busy/Extended Progress dialogs (`30`/`31`/`32`).
 - **New Keyboard Shortcuts:** Added `Ctrl+Shift+P` (folder path), `Ctrl+Shift+D`/`C` (time & date), `Ctrl+Shift+B` (active speech backend), `Ctrl+Shift+I` (status & version), `Alt+Shift++`/`-` (live speech rate), and `Ctrl+Shift+R` (restart just the screen reader).
