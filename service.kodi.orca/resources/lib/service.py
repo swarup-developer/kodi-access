@@ -115,6 +115,7 @@ class KodiOrcaService(xbmc.Monitor):
         self._speech = SpeechManager(
             mode=self._settings.backend,
             rate=self._settings.speech_rate,
+            punctuation=self._settings.punctuation,
         )
         self._reader = KodiReader(
             provider=_XbmcStateProvider(),
@@ -133,10 +134,16 @@ class KodiOrcaService(xbmc.Monitor):
 
     def _read_current_version(self) -> str:
         try:
+            import re
             import xml.etree.ElementTree as ET
 
-            tree = ET.parse(os.path.join(self._addon_path, "addon.xml"))
-            return tree.getroot().attrib.get("version", pkg_meta.__version__)
+            xml_path = os.path.join(self._addon_path, "addon.xml")
+            with open(xml_path, "rb") as fh:
+                raw = fh.read(256 * 1024)
+            if re.search(rb"<!(?:DOCTYPE|ENTITY)\b", raw, re.IGNORECASE):
+                return pkg_meta.__version__
+            root = ET.fromstring(raw)
+            return root.attrib.get("version", pkg_meta.__version__)
         except Exception:
             return pkg_meta.__version__
 
@@ -216,23 +223,38 @@ class KodiOrcaService(xbmc.Monitor):
                 self._checking_update = False
 
     def _hot_reload_reader(self, new_version: str | None = None) -> None:
-        """Restart the screen reader in-process without restarting Kodi."""
+        """Restart the screen reader in-process without restarting Kodi.
+
+        Imports and validates all updated modules BEFORE tearing down the
+        currently running speech manager, so a failed import keeps speech alive.
+        """
         label = f"version {new_version}" if new_version else "current version"
         self._logger.info("Hot-reloading screen reader (%s)", label)
+
+        backup_modules = {name: sys.modules[name] for name in _RELOADABLE_MODULES if name in sys.modules}
+        importlib.invalidate_caches()
+        try:
+            for mod_name in _RELOADABLE_MODULES:
+                sys.modules.pop(mod_name, None)
+
+            new_settings_mod = importlib.import_module("settings")
+            new_keymap_mod = importlib.import_module("keymap_manager")
+            new_sounds_mod = importlib.import_module("sounds")
+            new_updater_mod = importlib.import_module("updater")
+            new_manager_mod = importlib.import_module("backends.manager")
+            new_reader_mod = importlib.import_module("reader")
+            new_addon = xbmcaddon.Addon(ADDON_ID)
+            new_settings = new_settings_mod.load_settings(new_addon)
+        except Exception:
+            # Restore previous working modules so the running reader stays intact
+            for mod_name in _RELOADABLE_MODULES:
+                sys.modules.pop(mod_name, None)
+            sys.modules.update(backup_modules)
+            raise
+
         self._sounds.play("off")
         self._speech.stop()
         self._speech.close()
-
-        importlib.invalidate_caches()
-        for mod_name in _RELOADABLE_MODULES:
-            sys.modules.pop(mod_name, None)
-
-        new_settings_mod = importlib.import_module("settings")
-        new_keymap_mod = importlib.import_module("keymap_manager")
-        new_sounds_mod = importlib.import_module("sounds")
-        new_updater_mod = importlib.import_module("updater")
-        new_manager_mod = importlib.import_module("backends.manager")
-        new_reader_mod = importlib.import_module("reader")
 
         # Refresh all module-level references so subsequent updates use new code
         globals()["load_settings"] = new_settings_mod.load_settings
@@ -245,8 +267,8 @@ class KodiOrcaService(xbmc.Monitor):
         globals()["SpeechManager"] = new_manager_mod.SpeechManager
         globals()["KodiReader"] = new_reader_mod.KodiReader
 
-        self._addon = xbmcaddon.Addon(ADDON_ID)
-        self._settings = new_settings_mod.load_settings(self._addon)
+        self._addon = new_addon
+        self._settings = new_settings
         _configure_logging(self._settings.debug_logging)
         self._version = self._read_current_version()
         self._consecutive_poll_errors = 0
@@ -257,6 +279,7 @@ class KodiOrcaService(xbmc.Monitor):
         self._speech = new_manager_mod.SpeechManager(
             mode=self._settings.backend,
             rate=self._settings.speech_rate,
+            punctuation=self._settings.punctuation,
         )
         self._reader = new_reader_mod.KodiReader(
             provider=_XbmcStateProvider(),
@@ -264,11 +287,19 @@ class KodiOrcaService(xbmc.Monitor):
             settings=self._settings,
         )
         self._sync_keymap()
+        self._schedule_next_update()
         self._sounds.play("on")
         if new_version:
-            self._speech.speak(f"Screen reader updated to version {new_version}", interrupt=True)
+            self._speech.speak(
+                f"Screen reader updated to version {new_version}",
+                interrupt=False,
+                important=True,
+            )
         else:
-            self._speech.speak(f"Screen reader restarted, version {self._version}", interrupt=True)
+            self._speech.speak(
+                f"Screen reader restarted, version {self._version}",
+                interrupt=True,
+            )
 
     def _announce_status(self) -> None:
         backend = self._speech.active_backend_name or self._settings.backend
@@ -287,9 +318,14 @@ class KodiOrcaService(xbmc.Monitor):
         self._settings = load_settings(self._addon)
         _configure_logging(self._settings.debug_logging)
         self._sounds.enabled = self._settings.play_sounds
-        self._speech.configure(self._settings.backend, self._settings.speech_rate)
+        self._speech.configure(
+            self._settings.backend,
+            self._settings.speech_rate,
+            punctuation=self._settings.punctuation,
+        )
         self._reader.update_settings(self._settings)
         self._sync_keymap()
+        self._schedule_next_update()
         self._logger.info(
             "Settings reloaded (enabled=%s, backend=%s, poll=%sms, sounds=%s, auto_update=%s)",
             self._settings.enabled,
@@ -360,7 +396,8 @@ class KodiOrcaService(xbmc.Monitor):
         elif cmd == "CHECK_UPDATE":
             self._start_update_check(manual=True)
         elif cmd == "RELOAD":
-            self._manual_reload_requested = True
+            with self._update_lock:
+                self._manual_reload_requested = True
         elif cmd == "HELP":
             self._speech.speak(HELP_TEXT, interrupt=True)
         elif cmd == "SETTINGS":
@@ -386,9 +423,9 @@ class KodiOrcaService(xbmc.Monitor):
                 if self._pending_reload_version is not None:
                     pending_ver = self._pending_reload_version
                     self._pending_reload_version = None
-            if self._manual_reload_requested:
-                self._manual_reload_requested = False
-                manual_reload = True
+                if self._manual_reload_requested:
+                    self._manual_reload_requested = False
+                    manual_reload = True
 
             if pending_ver is not None or manual_reload:
                 try:

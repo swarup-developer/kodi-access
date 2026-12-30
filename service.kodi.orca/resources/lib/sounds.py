@@ -27,7 +27,7 @@ class SoundPlayer:
     """Plays short UI earcon sounds without blocking speech or navigation."""
 
     def __init__(self, addon_path: str, *, enabled: bool = True) -> None:
-        self._sounds_dir = os.path.join(addon_path, "resources", "sounds")
+        self._sounds_dir = os.path.realpath(os.path.join(addon_path, "resources", "sounds"))
         self.enabled = enabled
         self._fallback_cmd: str | None = (
             shutil.which("pw-play")
@@ -39,7 +39,9 @@ class SoundPlayer:
         filename = SOUND_FILES.get(cue)
         if not filename:
             return None
-        path = os.path.join(self._sounds_dir, filename)
+        path = os.path.realpath(os.path.join(self._sounds_dir, filename))
+        if not path.startswith(self._sounds_dir + os.sep):
+            return None
         return path if os.path.isfile(path) else None
 
     def play(self, cue: str) -> bool:
@@ -61,7 +63,7 @@ class SoundPlayer:
         if self._fallback_cmd:
             try:
                 subprocess.Popen(
-                    [self._fallback_cmd, path],
+                    [self._fallback_cmd, "--", path],
                     stdin=subprocess.DEVNULL,
                     stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL,

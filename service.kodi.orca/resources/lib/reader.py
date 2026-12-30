@@ -498,7 +498,6 @@ class KodiReader:
             return True
         if not ctrl_label:
             return False
-        ctrl_sig = (ctrl_id, ctrl_label)
         item_sig = (raw_item, cur_item)
         # If the user moved to a different control ID & label while ListItem stayed
         # frozen on the previous list entry, prioritize the newly focused button.
@@ -531,12 +530,19 @@ class KodiReader:
             in_info_dialog=in_info_dialog,
             in_filebrowser=in_filebrowser,
         ):
+            text = ctrl_label
+            if self._settings.speak_setting_help and self._vis("Window.IsActive(addonsettings)"):
+                text = join_parts(ctrl_label, self._info("Control.GetLabel(6)"))
             key = ("ctrl", ctrl_id, ctrl_label)
-            return key, ctrl_label, ""
+            return key, text, ""
 
         item_label, is_parent = self._resolve_item_label(raw_item)
         # Rich PVR channel & EPG formatting when channel metadata is present
-        chan_num = self._info("ListItem.ChannelNumberLabel") if not is_parent else ""
+        chan_num = (
+            self._info("ListItem.ChannelNumberLabel")
+            if (self._settings.speak_pvr_details and not is_parent)
+            else ""
+        )
         if chan_num:
             chan_name = self._info("ListItem.ChannelName") or item_label
             prog_title = self._info("ListItem.Title")
@@ -674,6 +680,8 @@ class KodiReader:
         dialog_sig, dialog_text = self._read_dialog_announcement()
         if dialog_sig != self._last_dialog_sig:
             self._last_dialog_sig = dialog_sig
+            self._prev_ctrl_sig = ("", "")
+            self._prev_item_sig = ("", "")
             if dialog_text:
                 # Speak the active dialog heading/body directly without appending stale background window name
                 window_announcement = dialog_text
