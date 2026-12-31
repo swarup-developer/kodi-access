@@ -203,8 +203,10 @@ def open_accessible_player(
     speak: Callable[..., None],
     subtitle_reader_enabled: bool = False,
     subtitle_duck_enabled: bool = True,
+    ducking_preset: str = "balanced",
     on_toggle_subtitle_reader: Callable[[bool], None] | None = None,
     on_toggle_subtitle_duck: Callable[[bool], None] | None = None,
+    on_set_ducking_preset: Callable[[str], None] | None = None,
     subtitle_status: str = "",
 ) -> None:
     """Clean, fully spoken Media Player control panel (replaces empty icon OSD)."""
@@ -238,7 +240,7 @@ def open_accessible_player(
         "Choose subtitle track",
         f"Smart Subtitle Reader: {'ON' if subtitle_reader_enabled else 'OFF'}"
         + (f" ({subtitle_status})" if subtitle_status else ""),
-        f"Subtitle volume ducking: {'ON' if subtitle_duck_enabled else 'OFF'}",
+        f"Audio ducking (VoiceOver-style): {ducking_preset}",
         "Volume: Mute / Unmute",
         "Volume: 50% / 80% / 100%",
         "Next channel" if is_livetv else "Next track",
@@ -270,10 +272,18 @@ def open_accessible_player(
         new_val = not subtitle_reader_enabled
         on_toggle_subtitle_reader(new_val)
         speak(f"Smart subtitle reader {'on' if new_val else 'off'}", interrupt=True)
-    elif idx == 10 and on_toggle_subtitle_duck is not None:
-        new_val = not subtitle_duck_enabled
-        on_toggle_subtitle_duck(new_val)
-        speak(f"Subtitle volume ducking {'on' if new_val else 'off'}", interrupt=True)
+    elif idx == 10 and on_set_ducking_preset is not None:
+        preset_ids = ["off", "subtle", "balanced", "deep"]
+        preset_labels = [
+            "Off",
+            "Subtle (70% volume)",
+            "VoiceOver Balanced (45% volume)",
+            "Deep (22% volume)",
+        ]
+        pidx = xbmcgui.Dialog().select("Audio ducking preset", preset_labels)
+        if pidx >= 0:
+            on_set_ducking_preset(preset_ids[pidx])
+            speak(f"Audio ducking {preset_labels[pidx]}", interrupt=True)
     elif idx == 11:
         xbmc.executebuiltin("Mute")
     elif idx == 12:
@@ -399,9 +409,11 @@ def open_access_hub(
     subtitle_reader_enabled: bool,
     subtitle_duck_enabled: bool,
     subtitle_status: str,
+    ducking_preset: str = "balanced",
     on_toggle_hide_dead: Callable[[bool], None],
     on_toggle_subtitle_reader: Callable[[bool], None],
     on_toggle_subtitle_duck: Callable[[bool], None],
+    on_set_ducking_preset: Callable[[str], None] | None = None,
     on_backup_restored: Callable[[], None],
     speak: Callable[..., None],
     set_sleep_timer: Callable[[int], None],
@@ -443,8 +455,10 @@ def open_access_hub(
             speak=speak,
             subtitle_reader_enabled=subtitle_reader_enabled,
             subtitle_duck_enabled=subtitle_duck_enabled,
+            ducking_preset=ducking_preset,
             on_toggle_subtitle_reader=on_toggle_subtitle_reader,
             on_toggle_subtitle_duck=on_toggle_subtitle_duck,
+            on_set_ducking_preset=on_set_ducking_preset,
             subtitle_status=subtitle_status,
         )
     elif idx == 1:

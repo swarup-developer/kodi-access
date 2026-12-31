@@ -62,6 +62,26 @@ msgctxt "#30052"
 msgid "Duck media volume while speaking subtitles"
 msgstr ""
 
+msgctxt "#30053"
+msgid "Audio ducking (smooth VoiceOver-style fade)"
+msgstr ""
+
+msgctxt "#30054"
+msgid "Off"
+msgstr ""
+
+msgctxt "#30055"
+msgid "Subtle (70% volume)"
+msgstr ""
+
+msgctxt "#30056"
+msgid "VoiceOver Balanced (45% volume)"
+msgstr ""
+
+msgctxt "#30057"
+msgid "Deep (22% volume)"
+msgstr ""
+
 msgctxt "#30010"
 msgid "Enable screen reader"
 msgstr ""

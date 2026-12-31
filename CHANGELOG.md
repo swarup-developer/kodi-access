@@ -5,6 +5,15 @@ Version numbers are sourced dynamically from `service.kodi.orca/addon.xml`.
 
 ---
 
+## v2.4.0 — 2026-12-31
+
+### What's New
+- **VoiceOver-Style Smooth Audio Ducking:** Replaced abrupt volume drops with a dedicated raised-cosine fading engine — smooth ~120 ms fade down, intelligent utterance-length hold with zero volume pumping during rapid navigation, and silky ~420 ms swell back up.
+- **Presets in Hub & Settings:** Choose **Off**, **Subtle (70%)**, **VoiceOver Balanced (45%)**, or **Deep (22%)** right inside **Accessible Media Player (`Ctrl+Shift+M`)** or Settings.
+- **Respects Manual Volume & Playback State:** Only ducks while media is actively playing and unmuted, never snaps back if you adjust volume manually while ducked, and cleanly restores volume on exit or hot reload.
+
+---
+
 ## v2.3.0 — 2026-12-31
 
 ### What's New

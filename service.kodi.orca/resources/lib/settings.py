@@ -33,6 +33,7 @@ class ReaderSettings:
     hide_dead_channels: bool = False
     subtitle_reader: bool = False
     subtitle_duck_volume: bool = True
+    audio_ducking_preset: str = "balanced"
     auto_update: bool = True
     update_interval_hours: int = 6
     poll_interval_ms: int = 25
@@ -96,6 +97,7 @@ def load_settings(addon: Any) -> ReaderSettings:
         hide_dead_channels=_get_bool(addon, "hide_dead_channels", False),
         subtitle_reader=_get_bool(addon, "subtitle_reader", False),
         subtitle_duck_volume=_get_bool(addon, "subtitle_duck_volume", True),
+        audio_ducking_preset=_get_str(addon, "audio_ducking_preset", "balanced"),
         auto_update=_get_bool(addon, "auto_update", True),
         update_interval_hours=_get_int(addon, "update_interval_hours", 6, 1, 72),
         poll_interval_ms=_get_int(addon, "poll_interval_ms", 25, 15, 200),

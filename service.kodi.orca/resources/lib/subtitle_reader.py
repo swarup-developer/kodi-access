@@ -123,12 +123,14 @@ class SmartSubtitleReader:
         enabled: bool = False,
         duck_volume: bool = True,
         duck_percent: int = 45,
+        use_external_ducker: bool = False,
         executor: Callable[[str], str] | None = None,
     ) -> None:
         self._speak = speak
         self.enabled = enabled
         self.duck_volume = duck_volume
         self.duck_percent = max(15, min(90, int(duck_percent)))
+        self._use_external_ducker = use_external_ducker
         self._executor = executor
 
         self._media_file = ""
@@ -156,7 +158,7 @@ class SmartSubtitleReader:
         self._saved_volume = None
 
     def _apply_duck(self) -> None:
-        if not self.duck_volume or self._ducked:
+        if self._use_external_ducker or not self.duck_volume or self._ducked:
             return
         res = call_jsonrpc(
             "Application.GetProperties",

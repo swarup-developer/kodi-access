@@ -10,6 +10,7 @@ from __future__ import annotations
 import logging
 import threading
 from collections import deque
+from typing import Callable
 
 from .base import SpeechBackend
 from .espeak_backend import EspeakBackend
@@ -31,10 +32,14 @@ class SpeechManager:
         punctuation: str = "some",
         *,
         backends: list[SpeechBackend] | None = None,
+        on_speech: Callable[[str], None] | None = None,
+        on_stop: Callable[[], None] | None = None,
     ) -> None:
         self._mode = mode or "auto"
         self._rate = rate
         self._punctuation = punctuation or "some"
+        self._on_speech = on_speech
+        self._on_stop = on_stop
         self._cond = threading.Condition()
         self._closing = False
         self._last_text = ""
@@ -146,6 +151,11 @@ class SpeechManager:
                 backend.stop()
             except Exception:
                 pass
+        if self._on_stop is not None:
+            try:
+                self._on_stop()
+            except Exception:
+                pass
 
     def _deliver(self, text: str, interrupt: bool) -> bool:
         for backend in self._ordered_backends():
@@ -156,6 +166,11 @@ class SpeechManager:
                     with self._cond:
                         self._active_backend_name = backend.name
                         self._used_backends.add(backend.name)
+                    if self._on_speech is not None:
+                        try:
+                            self._on_speech(text)
+                        except Exception:
+                            pass
                     return True
             except Exception as exc:
                 LOGGER.debug("Backend %s failed: %s", backend.name, exc)

@@ -46,6 +46,7 @@ SETTING_KEYS = (
     "hide_dead_channels",
     "subtitle_reader",
     "subtitle_duck_volume",
+    "audio_ducking_preset",
     "auto_update",
     "update_interval_hours",
     "poll_interval_ms",

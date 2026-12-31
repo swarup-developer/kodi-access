@@ -20,6 +20,7 @@ import xbmcvfs  # type: ignore[import-not-found]
 import __init__ as pkg_meta
 from access_hub import open_access_hub, open_accessible_player
 from addon_manager import open_addon_manager
+from audio_ducker import AudioDucker
 from backends.manager import SpeechManager
 from channel_finder import ChannelEntry, open_channel_search, play_channel
 from epg_reminders import pop_due_reminders
@@ -66,6 +67,7 @@ _RELOADABLE_MODULES = (
     "sounds",
     "updater",
     "kodi_rpc",
+    "audio_ducker",
     "stream_health",
     "epg_reminders",
     "subtitle_reader",
@@ -142,10 +144,17 @@ class KodiOrcaService(xbmc.Monitor):
 
         self._version = self._read_current_version()
         self._sounds = SoundPlayer(self._addon_path, enabled=self._settings.play_sounds)
+        self._ducker = AudioDucker(
+            enabled=self._settings.subtitle_duck_volume,
+            preset=self._settings.audio_ducking_preset,
+            speech_rate=self._settings.speech_rate,
+        )
         self._speech = SpeechManager(
             mode=self._settings.backend,
             rate=self._settings.speech_rate,
             punctuation=self._settings.punctuation,
+            on_speech=self._ducker.notify_speech,
+            on_stop=self._ducker.release_now,
         )
         self._reader = KodiReader(
             provider=_XbmcStateProvider(),
@@ -156,6 +165,7 @@ class KodiOrcaService(xbmc.Monitor):
             speak=self._speech.speak,
             enabled=self._settings.subtitle_reader,
             duck_volume=self._settings.subtitle_duck_volume,
+            use_external_ducker=True,
         )
         self._sync_keymap()
 
@@ -331,6 +341,7 @@ class KodiOrcaService(xbmc.Monitor):
             new_sounds_mod = importlib.import_module("sounds")
             new_updater_mod = importlib.import_module("updater")
             new_reminders_mod = importlib.import_module("epg_reminders")
+            new_ducker_mod = importlib.import_module("audio_ducker")
             new_subtitles_mod = importlib.import_module("subtitle_reader")
             new_channels_mod = importlib.import_module("channel_finder")
             new_addons_mod = importlib.import_module("addon_manager")
@@ -349,6 +360,7 @@ class KodiOrcaService(xbmc.Monitor):
         self._sounds.play("off")
         self._speech.stop()
         self._speech.close()
+        self._ducker.close()
 
         globals()["load_settings"] = new_settings_mod.load_settings
         globals()["install_keymap"] = new_keymap_mod.install_keymap
@@ -359,6 +371,7 @@ class KodiOrcaService(xbmc.Monitor):
         globals()["format_whats_new"] = new_updater_mod.format_whats_new
         globals()["should_check_now"] = new_updater_mod.should_check_now
         globals()["pop_due_reminders"] = new_reminders_mod.pop_due_reminders
+        globals()["AudioDucker"] = new_ducker_mod.AudioDucker
         globals()["SmartSubtitleReader"] = new_subtitles_mod.SmartSubtitleReader
         globals()["ChannelEntry"] = new_channels_mod.ChannelEntry
         globals()["play_channel"] = new_channels_mod.play_channel
@@ -379,10 +392,17 @@ class KodiOrcaService(xbmc.Monitor):
         self._sounds = new_sounds_mod.SoundPlayer(
             self._addon_path, enabled=self._settings.play_sounds
         )
+        self._ducker = new_ducker_mod.AudioDucker(
+            enabled=self._settings.subtitle_duck_volume,
+            preset=self._settings.audio_ducking_preset,
+            speech_rate=self._settings.speech_rate,
+        )
         self._speech = new_manager_mod.SpeechManager(
             mode=self._settings.backend,
             rate=self._settings.speech_rate,
             punctuation=self._settings.punctuation,
+            on_speech=self._ducker.notify_speech,
+            on_stop=self._ducker.release_now,
         )
         self._reader = new_reader_mod.KodiReader(
             provider=_XbmcStateProvider(),
@@ -393,6 +413,7 @@ class KodiOrcaService(xbmc.Monitor):
             speak=self._speech.speak,
             enabled=self._settings.subtitle_reader,
             duck_volume=self._settings.subtitle_duck_volume,
+            use_external_ducker=True,
         )
         self._sync_keymap()
         self._schedule_next_update()
@@ -426,6 +447,25 @@ class KodiOrcaService(xbmc.Monitor):
     def _on_toggle_subtitle_duck(self, enabled: bool) -> None:
         self._set_bool_setting("subtitle_duck_volume", enabled)
         self._subtitles.duck_volume = enabled
+        self._ducker.configure(
+            enabled=enabled,
+            preset=self._settings.audio_ducking_preset,
+            speech_rate=self._settings.speech_rate,
+        )
+
+    def _on_set_ducking_preset(self, preset: str) -> None:
+        try:
+            self._addon.setSetting("audio_ducking_preset", preset)
+        except Exception:
+            pass
+        self._settings.audio_ducking_preset = preset
+        enabled = preset != "off"
+        self._set_bool_setting("subtitle_duck_volume", enabled)
+        self._ducker.configure(
+            enabled=enabled,
+            preset=preset,
+            speech_rate=self._settings.speech_rate,
+        )
 
     def _set_sleep_timer(self, minutes: int) -> None:
         with self._update_lock:
@@ -540,6 +580,11 @@ class KodiOrcaService(xbmc.Monitor):
         self._reader.update_settings(self._settings)
         self._subtitles.set_enabled(self._settings.subtitle_reader)
         self._subtitles.duck_volume = self._settings.subtitle_duck_volume
+        self._ducker.configure(
+            enabled=self._settings.subtitle_duck_volume,
+            preset=self._settings.audio_ducking_preset,
+            speech_rate=self._settings.speech_rate,
+        )
         self._sync_keymap()
         self._schedule_next_update()
 
@@ -614,9 +659,11 @@ class KodiOrcaService(xbmc.Monitor):
                     subtitle_reader_enabled=self._settings.subtitle_reader,
                     subtitle_duck_enabled=self._settings.subtitle_duck_volume,
                     subtitle_status=self._subtitles.status,
+                    ducking_preset=self._settings.audio_ducking_preset,
                     on_toggle_hide_dead=self._on_toggle_hide_dead,
                     on_toggle_subtitle_reader=self._on_toggle_subtitle_reader,
                     on_toggle_subtitle_duck=self._on_toggle_subtitle_duck,
+                    on_set_ducking_preset=self._on_set_ducking_preset,
                     on_backup_restored=self.onSettingsChanged,
                     speak=self._speech.speak,
                     set_sleep_timer=self._set_sleep_timer,
@@ -630,8 +677,10 @@ class KodiOrcaService(xbmc.Monitor):
                     speak=self._speech.speak,
                     subtitle_reader_enabled=self._settings.subtitle_reader,
                     subtitle_duck_enabled=self._settings.subtitle_duck_volume,
+                    ducking_preset=self._settings.audio_ducking_preset,
                     on_toggle_subtitle_reader=self._on_toggle_subtitle_reader,
                     on_toggle_subtitle_duck=self._on_toggle_subtitle_duck,
+                    on_set_ducking_preset=self._on_set_ducking_preset,
                     subtitle_status=self._subtitles.status,
                 )
             )
@@ -732,6 +781,7 @@ class KodiOrcaService(xbmc.Monitor):
         self._subtitles.close()
         self._sounds.play("off")
         self._speech.close()
+        self._ducker.close()
 
 
 def main() -> None:

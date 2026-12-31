@@ -160,6 +160,21 @@
           <default>true</default>
           <control type="toggle"/>
         </setting>
+        <setting id="audio_ducking_preset" type="string" label="30053" help="">
+          <level>0</level>
+          <default>balanced</default>
+          <constraints>
+            <options>
+              <option label="30054">off</option>
+              <option label="30055">subtle</option>
+              <option label="30056">balanced</option>
+              <option label="30057">deep</option>
+            </options>
+          </constraints>
+          <control type="list" format="string">
+            <heading>30053</heading>
+          </control>
+        </setting>
       </group>
     </category>
     <category id="updates" label="30007" help="">
