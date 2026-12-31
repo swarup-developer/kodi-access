@@ -1,7 +1,18 @@
 # What's New & Changelog
 
-All notable changes to **Kodi Orca Screen Reader (`service.kodi.orca`)** are documented here.
+All notable changes to **Kodi Access (`service.kodi.orca`)** are documented here.
 Version numbers are sourced dynamically from `service.kodi.orca/addon.xml`.
+
+---
+
+## v2.1.0 — 2026-12-31
+
+### What's New
+- **Interactive Kodi Access Hub (`Ctrl+Shift+H` or Add-ons menu):** One fast, fully spoken command palette bringing together Live TV, Add-on Manager, Media Search, Continue Watching, Now Playing Controls, Sleep Timer, and Screen Reader tools.
+- **Accessible Live TV Channel Finder & Category Filter (`Ctrl+Shift+G`):** Search channels instantly by name, number, category, or currently airing program; browse cleanly by category with channel counts; save Favorite and Recent channels; and view Now & Next EPG details. Works with your own configured Kodi PVR source (and local `pvr.iptvsimple` M3U cache fallback).
+- **Accessible Add-on Manager (`Ctrl+Shift+A`):** Flat, keyboard-first add-on browser to search, filter by category, enable/disable, open, configure, inspect details, jump straight to *Install from ZIP*, browse repositories, and check for add-on updates.
+- **Media Search, Continue Watching, Now Playing & Sleep Timer:** Search movies and music via JSON-RPC, resume unfinished movies/episodes in one click, jump ±30s/±5m or switch audio/subtitle tracks, and set a 15–60 minute Sleep Timer with a 1-minute warning.
+- **Log Fix:** Removed invalid `pvrrecordingsettings` window lookup seen in Kodi 21 logs.
 
 ---
 
@@ -44,7 +55,7 @@ Version numbers are sourced dynamically from `service.kodi.orca/addon.xml`.
 ## v1.0.0 — 2026-12-30
 
 ### What's New
-- Initial release of Kodi Orca Screen Reader (`service.kodi.orca`).
+- Initial release of Kodi Access (`service.kodi.orca`).
 - Direct **Orca / Linda** D-Bus integration (`org.gnome.Orca.Service`) with automatic **Speech Dispatcher** (`speechd` / `spd-say`) and **eSpeak-NG** fallbacks.
 - Kodi window, menu, list item, dialog, notification, progress, volume, and playback announcements.
 - Installer script (`install.sh --disable-old-tts`) and ZIP packager (`tools/build_zip.py`).

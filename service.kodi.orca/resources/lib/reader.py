@@ -44,7 +44,6 @@ _SIMPLE_DIALOGS: tuple[tuple[str, str, tuple[int, ...]], ...] = (
     ("addonsettings", "Add-on settings", (2, 1)),
     ("contentsettings", "Content settings", (2, 1)),
     ("pvrsettings", "PVR settings", (2, 1)),
-    ("pvrrecordingsettings", "Recording settings", (2, 1)),
     ("pvrtimersetting", "Timer settings", (2, 1)),
     ("systemsettings", "System settings", (2, 1)),
     ("mediasettings", "Media settings", (2, 1)),

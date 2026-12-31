@@ -18,7 +18,10 @@ import xbmcaddon  # type: ignore[import-not-found]
 import xbmcvfs  # type: ignore[import-not-found]
 
 import __init__ as pkg_meta
+from access_hub import open_access_hub
+from addon_manager import open_addon_manager
 from backends.manager import SpeechManager
+from channel_finder import open_channel_search
 from keymap_manager import install_keymap, remove_keymap
 from reader import KodiReader
 from settings import load_settings
@@ -32,7 +35,10 @@ from updater import (
 
 ADDON_ID = "service.kodi.orca"
 HELP_TEXT = (
-    "Kodi Orca Reader shortcuts. "
+    "Kodi Access shortcuts. "
+    "Control Shift H opens Kodi Access Hub. "
+    "Control Shift G searches Live TV channels. "
+    "Control Shift A opens Accessible Add-on Manager. "
     "F12 toggles speech. "
     "Shift F12 repeats last message. "
     "Alt F12 reads item details. "
@@ -56,6 +62,10 @@ _RELOADABLE_MODULES = (
     "keymap_manager",
     "sounds",
     "updater",
+    "kodi_rpc",
+    "channel_finder",
+    "addon_manager",
+    "access_hub",
     "backends.base",
     "backends.orca_backend",
     "backends.speechd_backend",
@@ -110,6 +120,13 @@ class KodiOrcaService(xbmc.Monitor):
             f"special://userdata/addon_data/{ADDON_ID}/"
         )
         self._update_state_path = os.path.join(self._profile_dir, "update_state.json")
+        self._channels_state_path = os.path.join(self._profile_dir, "channels.json")
+        self._iptv_data_dir = xbmcvfs.translatePath(
+            "special://userdata/addon_data/pvr.iptvsimple/"
+        )
+        self._sleep_deadline: float | None = None
+        self._sleep_warned = False
+        self._dialog_open = False
 
         self._settings = load_settings(self._addon)
         _configure_logging(self._settings.debug_logging)
@@ -243,6 +260,9 @@ class KodiOrcaService(xbmc.Monitor):
             new_keymap_mod = importlib.import_module("keymap_manager")
             new_sounds_mod = importlib.import_module("sounds")
             new_updater_mod = importlib.import_module("updater")
+            new_channels_mod = importlib.import_module("channel_finder")
+            new_addons_mod = importlib.import_module("addon_manager")
+            new_hub_mod = importlib.import_module("access_hub")
             new_manager_mod = importlib.import_module("backends.manager")
             new_reader_mod = importlib.import_module("reader")
             new_addon = xbmcaddon.Addon(ADDON_ID)
@@ -267,6 +287,9 @@ class KodiOrcaService(xbmc.Monitor):
         globals()["download_and_install_update"] = new_updater_mod.download_and_install_update
         globals()["format_whats_new"] = new_updater_mod.format_whats_new
         globals()["should_check_now"] = new_updater_mod.should_check_now
+        globals()["open_channel_search"] = new_channels_mod.open_channel_search
+        globals()["open_addon_manager"] = new_addons_mod.open_addon_manager
+        globals()["open_access_hub"] = new_hub_mod.open_access_hub
         globals()["pkg_meta"] = importlib.import_module("__init__")
         globals()["SpeechManager"] = new_manager_mod.SpeechManager
         globals()["KodiReader"] = new_reader_mod.KodiReader
@@ -339,13 +362,60 @@ class KodiOrcaService(xbmc.Monitor):
             self._settings.auto_update,
         )
 
-    def onNotification(self, sender: str, method: str, data: str) -> None:  # noqa: N802
-        if sender != ADDON_ID:
-            return
-        cmd = method.split(".")[-1].upper()
-        if self._logger.isEnabledFor(logging.DEBUG):
-            self._logger.debug("Command received: %s", cmd)
+    def _set_sleep_timer(self, minutes: int) -> None:
+        with self._update_lock:
+            if minutes <= 0:
+                self._sleep_deadline = None
+                self._sleep_warned = False
+            else:
+                self._sleep_deadline = time.monotonic() + minutes * 60.0
+                self._sleep_warned = False
 
+    def _sleep_remaining_minutes(self) -> int:
+        with self._update_lock:
+            if self._sleep_deadline is None:
+                return 0
+            rem = self._sleep_deadline - time.monotonic()
+        return max(0, int((rem + 59) // 60))
+
+    def _check_sleep_timer(self) -> None:
+        with self._update_lock:
+            deadline = self._sleep_deadline
+            warned = self._sleep_warned
+        if deadline is None:
+            return
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            with self._update_lock:
+                self._sleep_deadline = None
+                self._sleep_warned = False
+            xbmc.executebuiltin("PlayerControl(Stop)")
+            self._sounds.play("off")
+            self._speech.speak("Sleep timer ended. Playback stopped.", interrupt=True)
+        elif remaining <= 60 and not warned:
+            with self._update_lock:
+                self._sleep_warned = True
+            self._speech.speak("Sleep timer: one minute remaining", interrupt=False, important=True)
+
+    def _run_dialog_async(self, fn) -> None:
+        with self._update_lock:
+            if self._dialog_open:
+                return
+            self._dialog_open = True
+
+        def _worker() -> None:
+            try:
+                fn()
+            except Exception as exc:
+                self._logger.exception("Interactive menu error: %s", exc)
+                self._sounds.play("error")
+            finally:
+                with self._update_lock:
+                    self._dialog_open = False
+
+        threading.Thread(target=_worker, name="kodi-access-ui", daemon=True).start()
+
+    def _dispatch_command(self, cmd: str) -> None:
         if cmd == "TOGGLE_ON_OFF":
             self._settings.enabled = not self._settings.enabled
             try:
@@ -402,10 +472,39 @@ class KodiOrcaService(xbmc.Monitor):
         elif cmd == "RELOAD":
             with self._update_lock:
                 self._manual_reload_requested = True
+        elif cmd == "ACCESS_HUB":
+            self._run_dialog_async(
+                lambda: open_access_hub(
+                    state_path=self._channels_state_path,
+                    iptv_data_dir=self._iptv_data_dir,
+                    speak=self._speech.speak,
+                    set_sleep_timer=self._set_sleep_timer,
+                    sleep_remaining_minutes=self._sleep_remaining_minutes,
+                    on_command=self._dispatch_command,
+                )
+            )
+        elif cmd == "CHANNEL_SEARCH":
+            self._run_dialog_async(
+                lambda: open_channel_search(
+                    state_path=self._channels_state_path,
+                    iptv_data_dir=self._iptv_data_dir,
+                    speak=self._speech.speak,
+                )
+            )
+        elif cmd == "ADDON_MANAGER":
+            self._run_dialog_async(lambda: open_addon_manager(speak=self._speech.speak))
         elif cmd == "HELP":
             self._speech.speak(HELP_TEXT, interrupt=True)
         elif cmd == "SETTINGS":
             xbmc.executebuiltin(f"Addon.OpenSettings({ADDON_ID})")
+
+    def onNotification(self, sender: str, method: str, data: str) -> None:  # noqa: N802
+        if sender != ADDON_ID:
+            return
+        cmd = method.split(".")[-1].upper()
+        if self._logger.isEnabledFor(logging.DEBUG):
+            self._logger.debug("Command received: %s", cmd)
+        self._dispatch_command(cmd)
 
     def run(self) -> None:
         self._logger.info(
@@ -442,6 +541,8 @@ class KodiOrcaService(xbmc.Monitor):
                 is_startup = self._startup_check_pending
                 self._startup_check_pending = False
                 self._start_update_check(manual=False, force=is_startup)
+
+            self._check_sleep_timer()
 
             try:
                 self._reader.poll()

@@ -1,21 +1,24 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <addon id="service.kodi.orca"
-       name="Kodi Orca Screen Reader"
-       version="2.0.0"
+       name="Kodi Access"
+       version="2.1.0"
        provider-name="swarup-developer">
    <requires>
       <import addon="xbmc.python" version="3.0.1"/>
       <import addon="xbmc.addon" version="20.0.0"/>
    </requires>
    <extension point="xbmc.service" library="resources/lib/service.py" start="login"/>
+   <extension point="xbmc.python.script" library="resources/lib/hub_entry.py">
+      <provides>executable</provides>
+   </extension>
    <extension point="xbmc.addon.metadata">
       <assets>
          <icon>icon.png</icon>
       </assets>
       <platform>linux</platform>
       <license>GPL-2.0-or-later</license>
-      <summary lang="en_GB">Fast screen reader add-on for Kodi on Linux (Orca/Linda)</summary>
-      <description lang="en_GB">Complete, ultra-fast screen reader for Kodi on Linux. Reads windows, menus, add-ons, Add-on Information action buttons, file browser, parent folders, dialogs, settings, weather, OSD, sliders, virtual keyboard, notifications, progress, playback, seeking, and volume directly through Orca/Linda on D-Bus, with Speech Dispatcher and eSpeak-NG fallbacks, CC0 sound cues, and seamless hot-reload auto-updates.</description>
+      <summary lang="en_GB">Fast screen reader, Channel Finder, Add-on Manager &amp; Access Hub for Kodi on Linux</summary>
+      <description lang="en_GB">Complete accessibility suite for Kodi on Linux. Reads all Kodi screens through Orca/Linda on D-Bus (with Speech Dispatcher and eSpeak-NG fallbacks), plus an interactive Kodi Access Hub with instant Live TV Channel Search &amp; Category Filtering, Favorites/Recents, an Accessible Add-on Manager, Media Search, Continue Watching, Now Playing Controls, Sleep Timer, CC0 sound cues, and seamless SHA-256-verified hot-reload auto-updates.</description>
       <source>https://github.com/swarup-developer/kodi-access</source>
    </extension>
 </addon>

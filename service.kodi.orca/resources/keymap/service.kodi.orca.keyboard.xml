@@ -1,6 +1,9 @@
 <keymap>
   <global>
     <keyboard>
+      <h mod="ctrl,shift">NotifyAll(service.kodi.orca,ACCESS_HUB)</h>
+      <g mod="ctrl,shift">NotifyAll(service.kodi.orca,CHANNEL_SEARCH)</g>
+      <a mod="ctrl,shift">NotifyAll(service.kodi.orca,ADDON_MANAGER)</a>
       <f12>NotifyAll(service.kodi.orca,TOGGLE_ON_OFF)</f12>
       <f12 mod="shift">NotifyAll(service.kodi.orca,REPEAT)</f12>
       <f12 mod="alt">NotifyAll(service.kodi.orca,EXTRA)</f12>

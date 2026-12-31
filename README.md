@@ -1,45 +1,29 @@
-# Kodi Orca Screen Reader
+# Kodi Access
 
-A fast, simple screen reader add-on for **Kodi on Linux**. It reads menus, add-ons, movies, settings, pop-ups, weather, and playback updates out loud using your desktop screen reader (**Orca** or **Linda**).
+A fast, complete accessibility suite for **Kodi on Linux**. It reads everything in Kodi out loud using **Orca** or **Linda** (with automatic fallback to Speech Dispatcher or eSpeak-NG) and adds simple, keyboard-friendly tools that make Kodi genuinely easy to use.
 
-If Orca or Linda is not running, it automatically falls back to Speech Dispatcher or eSpeak-NG so you still get speech.
+## What's Inside
 
-## What It Reads
-
-- Menus, folders, movies, shows, music, and your position in each list (for example, `3 of 12`)
-- **Parent folder** rows (including in Add-ons and File Browser) and empty folders
-- **Add-on Information** screen (name, version, status, and buttons like **Install**, **Update**, **Configure**, **Disable**, **Uninstall**)
-- **File Browser** (when installing from a ZIP file), including `OK`, `Cancel`, and `New folder` buttons plus clear `folder` hints
-- Checked/unchecked settings, watched movies, and broken add-ons
-- Pop-up dialogs (Yes/No, OK, Context menu, Power menu, Movie/Music/Picture/TV Guide Info, and text boxes)
-- On-screen keyboard typing, password dots, and the key you are highlighting
-- Video/Audio/Subtitle OSD settings, Bookmarks, Player info, System info, and Weather
-- Sliders, toast notifications, loading/scanning progress, and busy spinners
-- Playing, paused, stopped, seeking time, and volume/mute changes
-- Gentle built-in **CC0 sound cues** when turning the screen reader on, off, or updating
-
-## Automatic Updates (No Kodi Restart!)
-
-When a new release is published, the add-on checks quietly in the background, downloads the update safely, pauses the screen reader for a moment, and starts the new version automatically — **Kodi itself never restarts**.
-
-You can also press **`Ctrl + Shift + U`** anytime to check right away, or **`Ctrl + Shift + R`** to restart just the screen reader without closing Kodi.
+- **Kodi Access Hub (`Ctrl + Shift + H` or from Add-ons):** One clean menu for Live TV, Add-ons, Movies & Music, Playback Controls, Sleep Timer, and Reader Settings.
+- **Accessible Live TV Channel Finder (`Ctrl + Shift + G`):** Search your configured channels by name, number, category, or airing show; filter by category; save **Favorites** and view **Recents**; and read Now & Next guide details. *(Uses your own authorized PVR/M3U playlist — no unauthorized streams are bundled.)*
+- **Accessible Add-on Manager (`Ctrl + Shift + A`):** Browse, search, enable/disable, open, configure, view details, install from ZIP, open repositories, and check for add-on updates through flat, spoken menus.
+- **Media Search & Continue Watching:** Find movies and songs quickly and resume unfinished videos in one click.
+- **Now Playing Controls & Sleep Timer:** Jump ±30s / ±5m, switch audio/subtitle tracks, or set a 15–60 minute Sleep Timer with a 1-minute warning.
+- **Full Screen Reader:** Windows, menus, parent folders, empty folders, Add-on Info buttons, File Browser, dialogs, OSD settings, PVR/Live TV, Weather, sliders, notifications, progress, seeking, volume, and virtual keyboard.
+- **CC0 Sound Cues & Auto-Updates:** Gentle on/off/update chimes and automatic startup updates with spoken *What's New* — restarts only the screen reader, never Kodi itself.
 
 ## What You Need
 
 - Linux with **Kodi** (v20 or v21)
 - **Orca** or **Linda** running (recommended), or `speech-dispatcher` / `espeak-ng`
 
-No API keys, no internet needed for speech, and no extra media players (`mplayer`/`mpv`).
-
 ## How to Install
 
 ### Option 1: From a ZIP file (easiest)
 
-Once a release ZIP is available, download it and do this in Kodi:
-
-1. Open **Kodi** → **Add-ons** → **Install from zip file**.
-2. Choose the downloaded `kodi-access-*.zip` file.
-3. Wait a second — you will hear a chime and *"Kodi Orca Reader ready"*.
+1. Download the latest `kodi-access-*.zip` from the Releases page.
+2. Open **Kodi** → **Add-ons** → **Install from zip file**.
+3. Choose the downloaded ZIP — you will hear a chime and *"Kodi Orca Reader ready"*.
 
 ### Option 2: Using the installer script
 
@@ -49,53 +33,33 @@ cd kodi-access
 ./install.sh --disable-old-tts
 ```
 
-The `--disable-old-tts` flag safely turns off the older `service.kodi.tts` add-on so the two don't clash.
-
 ## Keyboard Shortcuts
 
 | Keys | What It Does |
 |---|---|
+| `Ctrl + Shift + H` | Open **Kodi Access Hub** |
+| `Ctrl + Shift + G` | Search Live TV channels |
+| `Ctrl + Shift + A` | Open Accessible Add-on Manager |
 | `F12` | Turn screen reader on or off |
 | `Shift + F12` | Repeat the last thing spoken |
-| `Alt + F12` | Read extra details (add-on info, plot, year, length, episode, weather) |
+| `Alt + F12` | Read extra details (add-on info, plot, episode, weather) |
 | `Ctrl + F12` | Open add-on settings |
 | `Ctrl + Shift + W` | Read the current screen, folder, and position |
 | `Ctrl + Shift + P` | Read the current folder path |
-| `Ctrl + Shift + T` | Read what is playing and the time |
+| `Ctrl + Shift + T` | Read what is playing, time, audio & subtitles |
 | `Ctrl + Shift + D` / `C` | Read the current time and date |
 | `Ctrl + Shift + B` | Read the active speech backend |
-| `Ctrl + Shift + I` | Read add-on version and active speech engine |
+| `Ctrl + Shift + I` | Read version and reader status |
 | `Alt + Shift + + / -` | Increase or decrease speech rate |
 | `Ctrl + Shift + S` | Stop speaking right now |
 | `Ctrl + Shift + U` | Check for updates now |
-| `Ctrl + Shift + R` | Restart just the screen reader (keeps Kodi open) |
+| `Ctrl + Shift + R` | Restart just the screen reader |
 | `Ctrl + F1` | Read this shortcut list out loud |
-
-## Changing Settings
-
-Press **`Ctrl + F12`** in Kodi (or go to **Add-ons → My add-ons → Services → Kodi Orca Screen Reader → Configure**).
-
-From there you can:
-- Switch speech engine (**Auto**, **Orca / Linda**, **Speech Dispatcher**, or **eSpeak-NG**)
-- Turn sound effects on or off
-- Turn individual announcements on or off (list count, folders, watched state, notifications, progress, seeking, keyboard keys)
-- Turn automatic updates on or off, or change how often it checks
-- Adjust response speed and speech rate
-
-## Troubleshooting
-
-- **No speech at all?** Make sure Orca or Linda is running, or switch **Speech backend** to **Speech Dispatcher** or **eSpeak-NG** in settings.
-- **Hearing two voices?** Disable the old `service.kodi.tts` add-on in **Add-ons → My add-ons → Services** and restart Kodi.
-- **Accidentally turned off?** Press `F12` once — you'll hear the ascending chime and *"Screen reader on"*.
-- **Screen reader acting stuck?** Press `Ctrl + Shift + R` to restart just the screen reader without closing Kodi.
 
 ## For Developers
 
 ```bash
-# Run tests
 pytest -q
-
-# Build an installable ZIP when ready for release
 python3 tools/build_zip.py
 ```
 
