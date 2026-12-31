@@ -213,7 +213,8 @@ def _parse_safe_xml(xml_path: str) -> ET.Element:
         raise ValueError("addon.xml exceeds maximum size")
     if _UNSAFE_XML_RE.search(raw):
         raise ValueError("Unsafe DTD/ENTITY declaration in addon.xml")
-    return ET.fromstring(raw)
+    # DTD/ENTITY rejected and capped at 256 KB above (stdlib-only for Kodi compatibility)
+    return ET.fromstring(raw)  # nosec B314
 
 
 def _safe_extract_zip(zip_path: str, dest_dir: str) -> None:
@@ -400,7 +401,8 @@ def fetch_latest_release(
         for asset in assets:
             if not isinstance(asset, dict):
                 continue
-            if str(asset.get("name") or "").endswith(".zip"):
+            name = str(asset.get("name") or "")
+            if name.endswith(".zip") and not name.startswith("skin."):
                 zip_asset = asset
                 break
     if zip_asset is None:

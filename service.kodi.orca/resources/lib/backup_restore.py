@@ -47,6 +47,9 @@ SETTING_KEYS = (
     "subtitle_reader",
     "subtitle_duck_volume",
     "audio_ducking_preset",
+    "auto_audio_description",
+    "pause_when_unfocused",
+    "brief_mode",
     "auto_update",
     "update_interval_hours",
     "poll_interval_ms",
@@ -83,9 +86,13 @@ def export_backup(
     version: str = "",
 ) -> str:
     """Export all Kodi Access user data and settings to a single JSON file."""
+    if os.path.islink(dest_path):
+        raise ValueError(f"Refusing to write backup to symlink: {dest_path!r}")
     files_data: dict[str, Any] = {}
     for fname in _MANAGED_FILES:
         fpath = os.path.join(profile_dir, fname)
+        if os.path.islink(fpath):
+            continue
         if os.path.isfile(fpath) and os.path.getsize(fpath) <= _MAX_BACKUP_BYTES:
             try:
                 with open(fpath, "r", encoding="utf-8") as fh:
@@ -125,7 +132,7 @@ def import_backup(
 
     Returns ``(restored_files_count, restored_settings_count)``.
     """
-    if not backup_path or not os.path.isfile(backup_path):
+    if not backup_path or os.path.islink(backup_path) or not os.path.isfile(backup_path):
         raise ValueError("Backup file not found")
     if os.path.getsize(backup_path) > _MAX_BACKUP_BYTES:
         raise ValueError("Backup file exceeds maximum allowed size")
@@ -138,7 +145,7 @@ def import_backup(
     if bundle.get("addon_id") != "service.kodi.orca":
         raise ValueError("Backup does not belong to Kodi Access")
     schema = bundle.get("schema_version")
-    if not isinstance(schema, int) or schema > BACKUP_SCHEMA_VERSION:
+    if type(schema) is not int or not (1 <= schema <= BACKUP_SCHEMA_VERSION):
         raise ValueError(f"Unsupported backup schema version: {schema!r}")
 
     os.makedirs(profile_dir, exist_ok=True)
@@ -148,6 +155,8 @@ def import_backup(
         for fname in _MANAGED_FILES:
             if fname in raw_files and isinstance(raw_files[fname], (dict, list)):
                 target = os.path.join(profile_dir, fname)
+                if os.path.islink(target):
+                    raise ValueError(f"Refusing to overwrite symlink: {fname!r}")
                 _atomic_write_json(target, raw_files[fname])
                 restored_files += 1
 

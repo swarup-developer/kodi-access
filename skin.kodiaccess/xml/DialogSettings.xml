@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+    <defaultcontrol>5</defaultcontrol>
+    <controls>
+        <include>DialogBackdrop</include>
+        <include content="DialogBox">
+            <param name="x" value="200"/>
+            <param name="y" value="90"/>
+            <param name="w" value="1520"/>
+            <param name="h" value="900"/>
+        </include>
+        <control type="label" id="2">
+            <left>240</left>
+            <top>116</top>
+            <width>1440</width>
+            <height>60</height>
+            <font>font_heading</font>
+            <textcolor>accent</textcolor>
+        </control>
+        <control type="grouplist" id="5">
+            <left>240</left>
+            <top>196</top>
+            <width>1040</width>
+            <height>750</height>
+            <pagecontrol>60</pagecontrol>
+            <onleft>9000</onleft>
+            <onright>60</onright>
+            <onup>5</onup>
+            <ondown>5</ondown>
+        </control>
+        <include>SettingTemplates</include>
+        <control type="scrollbar" id="60">
+            <left>1294</left>
+            <top>196</top>
+            <width>14</width>
+            <height>750</height>
+            <onleft>5</onleft>
+            <onright>9000</onright>
+        </control>
+        <control type="grouplist" id="9000">
+            <left>1330</left>
+            <top>196</top>
+            <width>350</width>
+            <height>300</height>
+            <orientation>vertical</orientation>
+            <onleft>5</onleft>
+            <onright>5</onright>
+            <include content="DefaultDialogButton">
+                <param name="id" value="28"/>
+                <param name="label" value=""/>
+                <param name="width" value="350"/>
+            </include>
+            <include content="DefaultDialogButton">
+                <param name="id" value="29"/>
+                <param name="label" value=""/>
+                <param name="width" value="350"/>
+            </include>
+            <include content="DefaultDialogButton">
+                <param name="id" value="30"/>
+                <param name="label" value=""/>
+                <param name="width" value="350"/>
+            </include>
+        </control>
+    </controls>
+</window>

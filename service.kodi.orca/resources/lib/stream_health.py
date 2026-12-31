@@ -119,16 +119,31 @@ def is_known_dead(
     return (current - checked_at) < ttl_sec
 
 
+class _SafeStreamRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Block redirects to loopback, link-local, unspecified, or non-HTTP(S) URLs."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: ANN001
+        resolved = urllib.parse.urljoin(req.full_url, newurl)
+        if not is_safe_stream_url(resolved):
+            raise urllib.error.URLError(f"Refusing unsafe redirect target: {resolved!r}")
+        return super().redirect_request(req, fp, code, msg, headers, resolved)
+
+
+def _build_safe_opener() -> urllib.request.OpenerDirector:
+    return urllib.request.build_opener(_SafeStreamRedirectHandler())
+
+
 def probe_stream_url(url: str, *, timeout: float = _PROBE_TIMEOUT_SEC) -> tuple[bool, int]:
     """Return ``(is_alive, http_status)`` without downloading the stream."""
     if not is_safe_stream_url(url):
         return False, 0
 
-    headers = {"User-Agent": "kodi-access/2.2"}
+    headers = {"User-Agent": "kodi-access/3.0"}
+    opener = _build_safe_opener()
     # Try HEAD first
     try:
         req = urllib.request.Request(url, method="HEAD", headers=headers)
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with opener.open(req, timeout=timeout) as resp:
             code = int(getattr(resp, "status", 200))
             return 200 <= code < 400, code
     except urllib.error.HTTPError as exc:
@@ -143,7 +158,7 @@ def probe_stream_url(url: str, *, timeout: float = _PROBE_TIMEOUT_SEC) -> tuple[
         get_headers = dict(headers)
         get_headers["Range"] = "bytes=0-1023"
         req = urllib.request.Request(url, method="GET", headers=get_headers)
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with opener.open(req, timeout=timeout) as resp:
             resp.read(1024)
             code = int(getattr(resp, "status", 200))
             return 200 <= code < 400, code

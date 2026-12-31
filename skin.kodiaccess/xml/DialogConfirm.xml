@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+    <defaultcontrol always="true">10</defaultcontrol>
+    <controls>
+        <include>DialogBackdrop</include>
+        <include content="DialogBox">
+            <param name="x" value="360"/>
+            <param name="y" value="280"/>
+            <param name="w" value="1200"/>
+            <param name="h" value="520"/>
+        </include>
+        <control type="label" id="1">
+            <left>400</left>
+            <top>306</top>
+            <width>1120</width>
+            <height>68</height>
+            <font>font_heading</font>
+            <textcolor>accent</textcolor>
+        </control>
+        <control type="textbox" id="9">
+            <left>400</left>
+            <top>392</top>
+            <width>1120</width>
+            <height>220</height>
+            <font>font27</font>
+            <textcolor>text</textcolor>
+        </control>
+        <control type="progress" id="20">
+            <left>400</left>
+            <top>628</top>
+            <width>1120</width>
+            <height>24</height>
+            <info>System.Progressbar</info>
+        </control>
+        <control type="grouplist" id="9000">
+            <left>400</left>
+            <top>692</top>
+            <width>1120</width>
+            <height>72</height>
+            <orientation>horizontal</orientation>
+            <align>center</align>
+            <itemgap>24</itemgap>
+            <include content="DefaultDialogButton">
+                <param name="id" value="11"/>
+                <param name="label" value=""/>
+                <param name="width" value="280"/>
+            </include>
+            <include content="DefaultDialogButton">
+                <param name="id" value="10"/>
+                <param name="label" value=""/>
+                <param name="width" value="280"/>
+            </include>
+            <include content="DefaultDialogButton">
+                <param name="id" value="12"/>
+                <param name="label" value=""/>
+                <param name="width" value="280"/>
+            </include>
+        </control>
+    </controls>
+</window>

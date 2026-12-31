@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+    <defaultcontrol always="true">9000</defaultcontrol>
+    <onload condition="!ListItem.Property(addon.isinstalled) + Window.IsActive(addonbrowser)">SetFocus(6)</onload>
+    <controls>
+        <include>DialogBackdrop</include>
+        <include content="DialogBox">
+            <param name="x" value="140"/>
+            <param name="y" value="90"/>
+            <param name="w" value="1640"/>
+            <param name="h" value="900"/>
+        </include>
+        <control type="label">
+            <left>180</left>
+            <top>116</top>
+            <width>1560</width>
+            <height>68</height>
+            <font>font_heading</font>
+            <textcolor>accent</textcolor>
+            <label>$INFO[ListItem.AddonName]$INFO[ListItem.AddonVersion, v]</label>
+        </control>
+        <control type="label">
+            <left>180</left>
+            <top>188</top>
+            <width>1560</width>
+            <height>44</height>
+            <font>font14</font>
+            <textcolor>text_muted</textcolor>
+            <label>$INFO[ListItem.AddonCreator,By ]$INFO[ListItem.Property(Addon.Status), — ]</label>
+        </control>
+        <control type="textbox">
+            <left>180</left>
+            <top>252</top>
+            <width>1560</width>
+            <height>470</height>
+            <font>font27</font>
+            <label>$INFO[ListItem.AddonSummary][CR][CR]$INFO[ListItem.AddonDescription]</label>
+        </control>
+        <control type="grouplist" id="9000">
+            <left>180</left>
+            <top>760</top>
+            <width>1560</width>
+            <height>80</height>
+            <orientation>horizontal</orientation>
+            <itemgap>12</itemgap>
+            <control type="button" id="12">
+                <width>190</width>
+                <align>center</align>
+                <label>$LOCALIZE[518]</label>
+            </control>
+            <control type="button" id="9">
+                <width>210</width>
+                <align>center</align>
+                <label>$LOCALIZE[24020]</label>
+            </control>
+            <control type="radiobutton" id="13">
+                <width>220</width>
+                <align>center</align>
+                <label>Auto-update</label>
+                <visible>Control.IsEnabled(13)</visible>
+            </control>
+            <control type="button" id="10">
+                <width>180</width>
+                <align>center</align>
+                <label>$LOCALIZE[39024]</label>
+            </control>
+            <control type="button" id="7">
+                <width>200</width>
+                <align>center</align>
+                <label></label>
+            </control>
+            <control type="button" id="8">
+                <width>190</width>
+                <align>center</align>
+                <label>$LOCALIZE[24138]</label>
+            </control>
+            <control type="button" id="14">
+                <width>180</width>
+                <align>center</align>
+                <label>$LOCALIZE[24069]</label>
+            </control>
+            <control type="button" id="6">
+                <width>220</width>
+                <align>center</align>
+                <label></label>
+            </control>
+        </control>
+    </controls>
+</window>

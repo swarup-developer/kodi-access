@@ -82,6 +82,22 @@ msgctxt "#30057"
 msgid "Deep (22% volume)"
 msgstr ""
 
+msgctxt "#30060"
+msgid "Brief speech mode (hide extra counts and hints)"
+msgstr ""
+
+msgctxt "#30061"
+msgid "Pause reading when Kodi loses window focus"
+msgstr ""
+
+msgctxt "#30062"
+msgid "Auto-select Audio Description (AD) track when available"
+msgstr ""
+
+msgctxt "#30063"
+msgid "Initial setup wizard completed"
+msgstr ""
+
 msgctxt "#30010"
 msgid "Enable screen reader"
 msgstr ""

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+    <defaultcontrol always="true">9000</defaultcontrol>
+    <controls>
+        <include>DialogBackdrop</include>
+        <include content="DialogBox">
+            <param name="x" value="180"/>
+            <param name="y" value="100"/>
+            <param name="w" value="1560"/>
+            <param name="h" value="880"/>
+        </include>
+        <control type="label" id="1">
+            <left>220</left>
+            <top>126</top>
+            <width>1480</width>
+            <height>68</height>
+            <font>font_heading</font>
+            <textcolor>accent</textcolor>
+            <label>$INFO[ListItem.Title]</label>
+        </control>
+        <control type="textbox" id="9">
+            <left>220</left>
+            <top>216</top>
+            <width>1480</width>
+            <height>600</height>
+            <font>font27</font>
+            <label>$INFO[ListItem.Plot]</label>
+        </control>
+        <control type="grouplist" id="9000">
+            <left>220</left>
+            <top>844</top>
+            <width>1480</width>
+            <height>76</height>
+            <orientation>horizontal</orientation>
+            <itemgap>14</itemgap>
+            <control type="button" id="8"><width>240</width><align>center</align></control>
+            <control type="button" id="9"><width>240</width><align>center</align></control>
+            <control type="button" id="5"><width>240</width><align>center</align></control>
+            <control type="button" id="6"><width>240</width><align>center</align></control>
+            <control type="button" id="10"><width>240</width><align>center</align></control>
+            <control type="button" id="11"><width>240</width><align>center</align></control>
+        </control>
+    </controls>
+</window>

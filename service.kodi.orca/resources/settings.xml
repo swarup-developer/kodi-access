@@ -67,6 +67,26 @@
           <default>true</default>
           <control type="toggle"/>
         </setting>
+        <setting id="brief_mode" type="boolean" label="30060" help="">
+          <level>0</level>
+          <default>false</default>
+          <control type="toggle"/>
+        </setting>
+        <setting id="pause_when_unfocused" type="boolean" label="30061" help="">
+          <level>0</level>
+          <default>true</default>
+          <control type="toggle"/>
+        </setting>
+        <setting id="auto_audio_description" type="boolean" label="30062" help="">
+          <level>0</level>
+          <default>true</default>
+          <control type="toggle"/>
+        </setting>
+        <setting id="first_run_completed" type="boolean" label="30063" help="">
+          <level>2</level>
+          <default>false</default>
+          <control type="toggle"/>
+        </setting>
       </group>
     </category>
     <category id="verbosity" label="30003" help="">

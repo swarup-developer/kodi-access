@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+    <defaultcontrol>996</defaultcontrol>
+    <coordinates>
+        <left>0</left>
+        <top>0</top>
+    </coordinates>
+    <controls>
+        <control type="image" id="999">
+            <left>0</left>
+            <top>0</top>
+            <width>540</width>
+            <height>720</height>
+            <texture colordiffuse="dialog_bg">colors/white.png</texture>
+        </control>
+        <control type="grouplist" id="996">
+            <left>12</left>
+            <top>12</top>
+            <width>516</width>
+            <height max="696">auto</height>
+            <orientation>vertical</orientation>
+            <usecontrolcoords>true</usecontrolcoords>
+        </control>
+        <control type="button" id="1000">
+            <left>0</left>
+            <top>0</top>
+            <width>516</width>
+            <height>68</height>
+            <align>left</align>
+            <font>font_main</font>
+        </control>
+    </controls>
+</window>

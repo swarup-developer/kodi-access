@@ -227,19 +227,21 @@ class AudioDucker:
         if target >= vol:
             return
 
-        with self._cond:
-            self._original_volume = vol
-            self._current_volume = vol
-            self._ducked = True
-
         ramp = cosine_curve(vol, target, _ATTACK_STEPS)
         step_delay = self._attack_sec / max(1, len(ramp))
+        started = False
         for step_vol in ramp:
             with self._cond:
                 if self._closing or not self._enabled:
                     break
             if not self._set_volume(step_vol):
                 break
+            if not started:
+                started = True
+                with self._cond:
+                    self._original_volume = vol
+                    self._current_volume = step_vol
+                    self._ducked = True
             if self._pause(step_delay):
                 break
 
@@ -273,13 +275,13 @@ class AudioDucker:
         step_delay = self._release_sec / max(1, len(ramp))
         for step_vol in ramp:
             with self._cond:
+                if self._closing:
+                    break
                 # If new speech started mid-swell, stop restoring and stay ducked!
-                if not self._closing and self._enabled and self._clock() < self._hold_until:
+                if self._enabled and self._clock() < self._hold_until:
                     self._duck_down_from(step_vol, orig)
                     return
             self._set_volume(step_vol)
-            if self._closing:
-                break
             self._pause(step_delay)
 
         with self._cond:

@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+    <defaultcontrol always="true">52</defaultcontrol>
+    <backgroundcolor>background</backgroundcolor>
+    <controls>
+        <include>FullScreenBg</include>
+        <include content="TopHeader">
+            <param name="title" value="Select Profile"/>
+        </include>
+        <control type="list" id="52">
+            <left>460</left>
+            <top>200</top>
+            <width>1000</width>
+            <height>700</height>
+            <onup>52</onup>
+            <ondown>52</ondown>
+            <scrolltime>0</scrolltime>
+            <itemlayout width="1000" height="72">
+                <control type="image">
+                    <left>0</left>
+                    <top>0</top>
+                    <width>1000</width>
+                    <height>70</height>
+                    <texture colordiffuse="surface">colors/white.png</texture>
+                </control>
+                <control type="label">
+                    <left>24</left>
+                    <top>0</top>
+                    <width>952</width>
+                    <height>70</height>
+                    <font>font_main</font>
+                    <label>$INFO[ListItem.Label]</label>
+                </control>
+            </itemlayout>
+            <focusedlayout width="1000" height="72">
+                <control type="image">
+                    <left>0</left>
+                    <top>0</top>
+                    <width>1000</width>
+                    <height>70</height>
+                    <texture colordiffuse="focus_bg">colors/white.png</texture>
+                </control>
+                <control type="label">
+                    <left>24</left>
+                    <top>0</top>
+                    <width>952</width>
+                    <height>70</height>
+                    <font>font_main</font>
+                    <textcolor>focus_text</textcolor>
+                    <label>$INFO[ListItem.Label]</label>
+                </control>
+            </focusedlayout>
+        </control>
+        <include>BottomStatusBar</include>
+    </controls>
+</window>

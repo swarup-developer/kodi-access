@@ -18,7 +18,8 @@ def get_version(addon_xml_path: str = _ADDON_XML_PATH) -> str:
         raw = fh.read(256 * 1024)
     if _UNSAFE_XML_RE.search(raw):
         raise ValueError("Unsafe DTD/ENTITY declaration in addon.xml")
-    root = ET.fromstring(raw)
+    # DTD/ENTITY rejected and capped at 256 KB above (stdlib-only for Kodi compatibility)
+    root = ET.fromstring(raw)  # nosec B314
     version = root.attrib.get("version", "").strip()
     if not version:
         raise ValueError("Missing version attribute in addon.xml")

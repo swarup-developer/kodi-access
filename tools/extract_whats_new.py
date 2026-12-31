@@ -14,11 +14,17 @@ CHANGELOG = ROOT / "CHANGELOG.md"
 _UNSAFE_XML_RE = re.compile(rb"<!(?:DOCTYPE|ENTITY)\b", re.IGNORECASE)
 
 
+_MAX_XML_BYTES = 256 * 1024
+
+
 def get_addon_version(addon_xml: pathlib.Path = ADDON_XML) -> str:
     raw = addon_xml.read_bytes()
+    if len(raw) > _MAX_XML_BYTES:
+        raise ValueError(f"addon.xml exceeds maximum size ({len(raw)} bytes)")
     if _UNSAFE_XML_RE.search(raw):
         raise ValueError("Unsafe DTD/ENTITY declaration in addon.xml")
-    root = ET.fromstring(raw)
+    # DTD/ENTITY rejected and capped at 256 KB above (stdlib-only for Kodi compatibility)
+    root = ET.fromstring(raw)  # nosec B314
     version = root.attrib.get("version", "").strip()
     if not version:
         raise ValueError("Missing version in addon.xml")

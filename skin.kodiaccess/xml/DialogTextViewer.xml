@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+    <defaultcontrol always="true">1000</defaultcontrol>
+    <controls>
+        <include>DialogBackdrop</include>
+        <include content="DialogBox">
+            <param name="x" value="180"/>
+            <param name="y" value="90"/>
+            <param name="w" value="1560"/>
+            <param name="h" value="900"/>
+        </include>
+        <control type="label" id="1">
+            <left>220</left>
+            <top>116</top>
+            <width>1480</width>
+            <height>68</height>
+            <font>font_heading</font>
+            <textcolor>accent</textcolor>
+        </control>
+        <control type="textbox" id="5">
+            <left>220</left>
+            <top>200</top>
+            <width>1480</width>
+            <height>750</height>
+            <font>font14</font>
+            <pagecontrol>3000</pagecontrol>
+        </control>
+        <control type="scrollbar" id="3000">
+            <left>1712</left>
+            <top>200</top>
+            <width>14</width>
+            <height>750</height>
+            <onup>3000</onup>
+            <ondown>3000</ondown>
+        </control>
+        <control type="button" id="1000">
+            <include>HiddenObject</include>
+            <onclick>Action(Close)</onclick>
+            <onup>PageUp(3000)</onup>
+            <ondown>PageDown(3000)</ondown>
+        </control>
+    </controls>
+</window>

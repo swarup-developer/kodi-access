@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+    <defaultcontrol always="true">50</defaultcontrol>
+    <backgroundcolor>background</backgroundcolor>
+    <views>50</views>
+    <menucontrol>9000</menucontrol>
+    <controls>
+        <include>FullScreenBg</include>
+        <include content="TopHeader">
+            <param name="title" value="Live TV Channels"/>
+        </include>
+        <control type="list" id="50">
+            <left>40</left>
+            <top>124</top>
+            <width>1440</width>
+            <height>864</height>
+            <onleft>9000</onleft>
+            <onright>73</onright>
+            <onup>50</onup>
+            <ondown>50</ondown>
+            <pagecontrol>73</pagecontrol>
+            <scrolltime>0</scrolltime>
+            <viewtype label="535">list</viewtype>
+            <itemlayout width="1440" height="72">
+                <control type="image">
+                    <left>0</left>
+                    <top>0</top>
+                    <width>1440</width>
+                    <height>70</height>
+                    <texture colordiffuse="surface">colors/white.png</texture>
+                </control>
+                <control type="label">
+                    <left>20</left>
+                    <top>0</top>
+                    <width>90</width>
+                    <height>70</height>
+                    <font>font_main</font>
+                    <textcolor>accent</textcolor>
+                    <label>$INFO[ListItem.ChannelNumberLabel]</label>
+                </control>
+                <control type="label">
+                    <left>120</left>
+                    <top>0</top>
+                    <width>620</width>
+                    <height>70</height>
+                    <font>font_main</font>
+                    <label>$INFO[ListItem.ChannelName]</label>
+                </control>
+                <control type="label">
+                    <right>20</right>
+                    <top>0</top>
+                    <width>660</width>
+                    <height>70</height>
+                    <align>right</align>
+                    <font>font12</font>
+                    <textcolor>text_muted</textcolor>
+                    <label>$INFO[ListItem.Title]</label>
+                </control>
+            </itemlayout>
+            <focusedlayout width="1440" height="72">
+                <control type="image">
+                    <left>0</left>
+                    <top>0</top>
+                    <width>1440</width>
+                    <height>70</height>
+                    <texture colordiffuse="focus_bg">colors/white.png</texture>
+                </control>
+                <control type="label">
+                    <left>20</left>
+                    <top>0</top>
+                    <width>90</width>
+                    <height>70</height>
+                    <font>font_main</font>
+                    <textcolor>focus_text</textcolor>
+                    <label>$INFO[ListItem.ChannelNumberLabel]</label>
+                </control>
+                <control type="label">
+                    <left>120</left>
+                    <top>0</top>
+                    <width>620</width>
+                    <height>70</height>
+                    <font>font_main</font>
+                    <textcolor>focus_text</textcolor>
+                    <label>$INFO[ListItem.ChannelName]</label>
+                </control>
+                <control type="label">
+                    <right>20</right>
+                    <top>0</top>
+                    <width>660</width>
+                    <height>70</height>
+                    <align>right</align>
+                    <font>font12</font>
+                    <textcolor>focus_text</textcolor>
+                    <label>$INFO[ListItem.Title]</label>
+                </control>
+            </focusedlayout>
+        </control>
+        <control type="scrollbar" id="73">
+            <left>1492</left>
+            <top>124</top>
+            <width>14</width>
+            <height>864</height>
+            <onleft>50</onleft>
+            <onright>9000</onright>
+        </control>
+        <control type="image">
+            <left>1526</left>
+            <top>124</top>
+            <width>354</width>
+            <height>864</height>
+            <texture colordiffuse="surface">colors/white.png</texture>
+        </control>
+        <control type="grouplist" id="9000">
+            <left>1540</left>
+            <top>138</top>
+            <width>326</width>
+            <height>836</height>
+            <orientation>vertical</orientation>
+            <onleft>50</onleft>
+            <onright>50</onright>
+            <control type="button" id="99">
+                <width>326</width>
+                <label>Channel Finder</label>
+                <onclick>NotifyAll(service.kodi.orca,CHANNEL_SEARCH)</onclick>
+            </control>
+            <control type="button" id="101">
+                <width>326</width>
+                <label>TV Guide</label>
+                <onclick>ActivateWindow(TVGuide)</onclick>
+            </control>
+            <control type="button" id="102">
+                <width>326</width>
+                <label>Recordings</label>
+                <onclick>ActivateWindow(TVRecordings)</onclick>
+            </control>
+            <control type="button" id="103">
+                <width>326</width>
+                <label>Kodi Access Hub</label>
+                <onclick>RunAddon(service.kodi.orca)</onclick>
+            </control>
+        </control>
+        <control type="label" id="29">
+            <include>HiddenObject</include>
+        </control>
+        <control type="label" id="30">
+            <include>HiddenObject</include>
+        </control>
+        <include>BottomStatusBar</include>
+    </controls>
+</window>

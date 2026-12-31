@@ -34,6 +34,10 @@ class ReaderSettings:
     subtitle_reader: bool = False
     subtitle_duck_volume: bool = True
     audio_ducking_preset: str = "balanced"
+    auto_audio_description: bool = True
+    pause_when_unfocused: bool = True
+    brief_mode: bool = False
+    first_run_completed: bool = False
     auto_update: bool = True
     update_interval_hours: int = 6
     poll_interval_ms: int = 25
@@ -98,6 +102,10 @@ def load_settings(addon: Any) -> ReaderSettings:
         subtitle_reader=_get_bool(addon, "subtitle_reader", False),
         subtitle_duck_volume=_get_bool(addon, "subtitle_duck_volume", True),
         audio_ducking_preset=_get_str(addon, "audio_ducking_preset", "balanced"),
+        auto_audio_description=_get_bool(addon, "auto_audio_description", True),
+        pause_when_unfocused=_get_bool(addon, "pause_when_unfocused", True),
+        brief_mode=_get_bool(addon, "brief_mode", False),
+        first_run_completed=_get_bool(addon, "first_run_completed", False),
         auto_update=_get_bool(addon, "auto_update", True),
         update_interval_hours=_get_int(addon, "update_interval_hours", 6, 1, 72),
         poll_interval_ms=_get_int(addon, "poll_interval_ms", 25, 15, 200),

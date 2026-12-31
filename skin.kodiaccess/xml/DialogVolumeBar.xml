@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+    <zorder>4</zorder>
+    <controls>
+        <control type="group">
+            <left>710</left>
+            <top>24</top>
+            <width>500</width>
+            <height>90</height>
+            <visible>!Window.IsActive(startup)</visible>
+            <control type="image">
+                <left>0</left>
+                <top>0</top>
+                <width>500</width>
+                <height>90</height>
+                <texture colordiffuse="dialog_bg">colors/white.png</texture>
+            </control>
+            <control type="label">
+                <left>24</left>
+                <top>12</top>
+                <width>452</width>
+                <height>40</height>
+                <align>center</align>
+                <font>font27</font>
+                <textcolor>accent</textcolor>
+                <label>Volume: $INFO[Player.Volume]</label>
+                <visible>!Player.Muted</visible>
+            </control>
+            <control type="label">
+                <left>24</left>
+                <top>12</top>
+                <width>452</width>
+                <height>40</height>
+                <align>center</align>
+                <font>font27</font>
+                <textcolor>danger</textcolor>
+                <label>Muted</label>
+                <visible>Player.Muted</visible>
+            </control>
+            <control type="progress" id="29999">
+                <left>24</left>
+                <top>62</top>
+                <width>452</width>
+                <height>14</height>
+                <info>Player.Volume</info>
+            </control>
+        </control>
+    </controls>
+</window>

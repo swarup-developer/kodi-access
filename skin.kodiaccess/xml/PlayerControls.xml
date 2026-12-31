@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+    <defaultcontrol always="true">602</defaultcontrol>
+    <controls>
+        <include>DialogBackdrop</include>
+        <include content="DialogBox"><param name="x" value="360"/><param name="y" value="400"/><param name="w" value="1200"/><param name="h" value="240"/></include>
+        <control type="label"><left>400</left><top>426</top><width>1120</width><height>52</height><font>font27</font><textcolor>accent</textcolor><label>$INFO[Player.Title]</label></control>
+        <control type="grouplist" id="9000">
+            <left>400</left><top>506</top><width>1120</width><height>76</height><orientation>horizontal</orientation><itemgap>16</itemgap>
+            <control type="button" id="600"><width>180</width><align>center</align><label>Previous</label><onclick>PlayerControl(Previous)</onclick></control>
+            <control type="button" id="602"><width>240</width><align>center</align><label>Play / Pause</label><onclick>PlayerControl(Play)</onclick></control>
+            <control type="button" id="603"><width>160</width><align>center</align><label>Stop</label><onclick>PlayerControl(Stop)</onclick></control>
+            <control type="button" id="607"><width>160</width><align>center</align><label>Next</label><onclick>PlayerControl(Next)</onclick></control>
+        </control>
+    </controls>
+</window>

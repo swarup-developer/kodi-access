@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+    <defaultcontrol>9000</defaultcontrol>
+    <backgroundcolor>background</backgroundcolor>
+    <controls>
+        <include>FullScreenBg</include>
+        <include content="TopHeader">
+            <param name="title" value="$LOCALIZE[5]"/>
+        </include>
+        <control type="list" id="9000">
+            <left>40</left>
+            <top>124</top>
+            <width>1840</width>
+            <height>864</height>
+            <onup>9000</onup>
+            <ondown>9000</ondown>
+            <scrolltime>0</scrolltime>
+            <itemlayout width="1840" height="68">
+                <control type="image">
+                    <left>0</left>
+                    <top>0</top>
+                    <width>1840</width>
+                    <height>66</height>
+                    <texture colordiffuse="surface">colors/white.png</texture>
+                </control>
+                <control type="label">
+                    <left>28</left>
+                    <top>0</top>
+                    <width>1780</width>
+                    <height>66</height>
+                    <font>font_main</font>
+                    <label>$INFO[ListItem.Label]</label>
+                </control>
+            </itemlayout>
+            <focusedlayout width="1840" height="68">
+                <control type="image">
+                    <left>0</left>
+                    <top>0</top>
+                    <width>1840</width>
+                    <height>66</height>
+                    <texture colordiffuse="focus_bg">colors/white.png</texture>
+                </control>
+                <control type="label">
+                    <left>28</left>
+                    <top>0</top>
+                    <width>1780</width>
+                    <height>66</height>
+                    <font>font_main</font>
+                    <textcolor>focus_text</textcolor>
+                    <label>$INFO[ListItem.Label]</label>
+                </control>
+            </focusedlayout>
+            <content>
+                <item>
+                    <label>$LOCALIZE[14200]</label>
+                    <onclick>ActivateWindow(PlayerSettings)</onclick>
+                </item>
+                <item>
+                    <label>$LOCALIZE[14211]</label>
+                    <onclick>ActivateWindow(MediaSettings)</onclick>
+                </item>
+                <item>
+                    <label>$LOCALIZE[14204]</label>
+                    <onclick>ActivateWindow(PVRSettings)</onclick>
+                </item>
+                <item>
+                    <label>$LOCALIZE[14036]</label>
+                    <onclick>ActivateWindow(ServiceSettings)</onclick>
+                </item>
+                <item>
+                    <label>$LOCALIZE[14206]</label>
+                    <onclick>ActivateWindow(InterfaceSettings)</onclick>
+                </item>
+                <item>
+                    <label>$LOCALIZE[13200]</label>
+                    <onclick>ActivateWindow(Profiles)</onclick>
+                </item>
+                <item>
+                    <label>$LOCALIZE[13000]</label>
+                    <onclick>ActivateWindow(SystemSettings)</onclick>
+                </item>
+                <item>
+                    <label>$LOCALIZE[24001]</label>
+                    <onclick>ActivateWindow(addonbrowser)</onclick>
+                </item>
+                <item>
+                    <label>$LOCALIZE[10003]</label>
+                    <onclick>ActivateWindow(filemanager)</onclick>
+                </item>
+                <item>
+                    <label>$LOCALIZE[138]</label>
+                    <onclick>ActivateWindow(systeminfo)</onclick>
+                </item>
+                <item>
+                    <label>$LOCALIZE[31067]</label>
+                    <onclick>ActivateWindow(eventlog)</onclick>
+                </item>
+            </content>
+        </control>
+        <include>BottomStatusBar</include>
+    </controls>
+</window>

@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+    <defaultcontrol always="true">300</defaultcontrol>
+    <controls>
+        <include>DialogBackdrop</include>
+        <include content="DialogBox">
+            <param name="x" value="200"/>
+            <param name="y" value="180"/>
+            <param name="w" value="1520"/>
+            <param name="h" value="720"/>
+        </include>
+        <control type="label" id="311">
+            <left>240</left>
+            <top>210</top>
+            <width>1440</width>
+            <height>68</height>
+            <font>font_heading</font>
+            <textcolor>accent</textcolor>
+            <align>center</align>
+        </control>
+        <control type="edit" id="312">
+            <left>240</left>
+            <top>300</top>
+            <width>1440</width>
+            <height>84</height>
+            <font>font37</font>
+            <align>center</align>
+        </control>
+        <control type="grouplist" id="95200">
+            <left>240</left>
+            <top>410</top>
+            <width>1440</width>
+            <height>76</height>
+            <orientation>horizontal</orientation>
+            <align>center</align>
+            <itemgap>16</itemgap>
+            <control type="button" id="300">
+                <width>240</width>
+                <align>center</align>
+                <label>$LOCALIZE[12321]</label>
+            </control>
+            <control type="button" id="301">
+                <width>240</width>
+                <align>center</align>
+                <label>$LOCALIZE[222]</label>
+            </control>
+            <control type="button" id="307">
+                <width>240</width>
+                <align>center</align>
+                <label>$LOCALIZE[1006]</label>
+            </control>
+            <control type="button" id="8">
+                <width>240</width>
+                <align>center</align>
+                <label>Backspace</label>
+            </control>
+            <control type="button" id="32">
+                <width>240</width>
+                <align>center</align>
+                <label>Space</label>
+            </control>
+        </control>
+        <control type="grouplist">
+            <left>240</left>
+            <top>510</top>
+            <width>1440</width>
+            <height>76</height>
+            <orientation>horizontal</orientation>
+            <align>center</align>
+            <itemgap>16</itemgap>
+            <control type="radiobutton" id="302">
+                <width>220</width>
+                <align>center</align>
+                <label>Shift</label>
+            </control>
+            <control type="radiobutton" id="303">
+                <width>220</width>
+                <align>center</align>
+                <label>Caps Lock</label>
+            </control>
+            <control type="radiobutton" id="304">
+                <width>220</width>
+                <align>center</align>
+                <label>Symbols</label>
+            </control>
+            <control type="button" id="305">
+                <width>200</width>
+                <align>center</align>
+                <label>Left</label>
+            </control>
+            <control type="button" id="306">
+                <width>200</width>
+                <align>center</align>
+                <label>Right</label>
+            </control>
+        </control>
+        <control type="label" id="313">
+            <left>240</left>
+            <top>620</top>
+            <width>1440</width>
+            <height>56</height>
+            <font>font27</font>
+            <align>center</align>
+        </control>
+        <control type="label" id="314">
+            <left>240</left>
+            <top>684</top>
+            <width>1440</width>
+            <height>56</height>
+            <font>font27</font>
+            <align>center</align>
+        </control>
+        <control type="label">
+            <left>240</left>
+            <top>790</top>
+            <width>1440</width>
+            <height>56</height>
+            <font>font14</font>
+            <textcolor>text_muted</textcolor>
+            <align>center</align>
+            <label>Type using your physical keyboard, press Enter to confirm, or Escape to cancel.</label>
+        </control>
+    </controls>
+</window>

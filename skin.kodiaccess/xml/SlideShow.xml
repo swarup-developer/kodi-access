@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+    <defaultcontrol>-</defaultcontrol>
+    <controls>
+        <control type="label" id="1"><left>40</left><top>40</top><width>1400</width><height>50</height><font>font27</font></control>
+    </controls>
+</window>

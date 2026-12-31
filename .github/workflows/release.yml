@@ -49,20 +49,21 @@ jobs:
             echo "exists=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Build release ZIP and short What's New
+      - name: Build release ZIPs and short What's New
         if: steps.check_release.outputs.exists == 'false'
         run: |
-          python tools/build_zip.py
+          python tools/build_zip.py --all
           python tools/extract_whats_new.py "${{ steps.meta.outputs.version }}" > release_notes.md
-          sha256sum "dist/kodi-access-${{ steps.meta.outputs.version }}.zip"
+          sha256sum "dist/kodi-access-${{ steps.meta.outputs.version }}.zip" "dist/skin.kodiaccess-${{ steps.meta.outputs.version }}.zip"
           cat release_notes.md
 
-      - name: Publish GitHub Release with ZIP
+      - name: Publish GitHub Release with ZIPs
         if: steps.check_release.outputs.exists == 'false'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "${{ steps.meta.outputs.tag }}" \
             "dist/kodi-access-${{ steps.meta.outputs.version }}.zip" \
+            "dist/skin.kodiaccess-${{ steps.meta.outputs.version }}.zip" \
             --title "${{ steps.meta.outputs.tag }}" \
             --notes-file release_notes.md

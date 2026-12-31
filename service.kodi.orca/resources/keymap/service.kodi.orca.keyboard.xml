@@ -20,6 +20,7 @@
       <s mod="ctrl,shift">NotifyAll(service.kodi.orca,STOP)</s>
       <u mod="ctrl,shift">NotifyAll(service.kodi.orca,CHECK_UPDATE)</u>
       <r mod="ctrl,shift">NotifyAll(service.kodi.orca,RELOAD)</r>
+      <v mod="ctrl,shift">NotifyAll(service.kodi.orca,TOGGLE_BRIEF)</v>
       <plus mod="alt,shift">NotifyAll(service.kodi.orca,RATE_UP)</plus>
       <equals mod="alt,shift">NotifyAll(service.kodi.orca,RATE_UP)</equals>
       <minus mod="alt,shift">NotifyAll(service.kodi.orca,RATE_DOWN)</minus>

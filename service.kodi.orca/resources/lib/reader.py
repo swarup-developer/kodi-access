@@ -510,7 +510,7 @@ class KodiReader:
         return announced_title
 
     def _item_state_text(self, item_label: str, is_parent: bool) -> str:
-        if is_parent or not item_label:
+        if is_parent or not item_label or self._settings.brief_mode:
             return ""
         parts: list[str] = []
         if self._settings.speak_folder_type and self._vis("ListItem.IsFolder"):
@@ -597,7 +597,11 @@ class KodiReader:
             end_t = self._info("ListItem.EndTime")
             time_range = f"{start_t} to {end_t}" if start_t and end_t else start_t
             num_items = self._info("Container.NumItems")
-            pos = format_list_position(cur_item, num_items) if self._settings.speak_list_count else ""
+            pos = (
+                format_list_position(cur_item, num_items)
+                if (self._settings.speak_list_count and not self._settings.brief_mode)
+                else ""
+            )
             text = join_parts(f"Channel {chan_num}", chan_name, prog_title, time_range, pos)
             key = ("pvr", ctrl_id, chan_num, chan_name, prog_title, time_range, cur_item, num_items)
             return key, text, chan_name
@@ -622,7 +626,7 @@ class KodiReader:
             secondary = item_label2
 
         pos = ""
-        if self._settings.speak_list_count and item_label:
+        if self._settings.speak_list_count and not self._settings.brief_mode and item_label:
             pos = format_list_position(cur_item, num_items)
 
         text = join_parts(primary, secondary, item_state, pos)

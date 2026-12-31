@@ -5,6 +5,20 @@ Version numbers are sourced dynamically from `service.kodi.orca/addon.xml`.
 
 ---
 
+## v3.0.0 — 2026-12-31
+
+### What's New
+- **Audio Description (AD) Track Auto-Prefer:** Automatically selects an audio track tagged as Audio Description, Descriptive, AD, or Visually Impaired when a movie or show has one, and announces `"Audio description enabled"`. Configurable in Settings and the Setup Wizard.
+- **Smart Focus Sync for External Windows:** On Linux X11, automatically pauses Kodi UI polling when Kodi loses desktop window focus (for example, when you Alt+Tab to a browser or NvGram) so Kodi never burns CPU or talks over another app, and resumes instantly when you switch back. Gracefully stays active on Wayland or when `xprop` is unavailable.
+- **Brief vs. Verbose Speech Mode (`Ctrl+Shift+V`):** Toggle between crisp, minimal labels and full folder/state/position announcements from anywhere or inside the Access Hub.
+- **Now & Next Full TV Guide Reader:** Browse what is airing right now across your Favorite channels or any custom Quick Zapping Profile inside the Hub with live EPG enrichment.
+- **Auto-Mark Offline Stream + Play Next:** When a Live TV channel fails to start in Channel Finder, it is automatically marked offline in the health cache and Kodi Access offers a Yes/No prompt to jump straight to the next channel.
+- **3-Step Setup Wizard:** Interactive spoken setup inside the Access Hub (`Reader: Run setup wizard`) to pick your speech engine, smooth audio ducking preset, and Audio Description preference.
+- **In-App Diagnostics Report:** Save a redacted troubleshooting report (version, backend, platform, settings, and relevant Kodi log lines with tokens/passwords stripped) directly from the Hub (`Data: Save diagnostics report`).
+- **Companion Lightweight Skin (`skin.kodiaccess` — "Kodi Access Fast"):** Optional zero-animation, high-contrast, flat-list Kodi 21 skin designed specifically for screen readers and keyboard speed. Strips away animations, background fanart, image/logo storms, and blur textures (uses only two 1×1 solid color textures and Kodi's built-in `arial.ttf`), adds real spoken `<label>` text to every `VideoOSD` and `MusicOSD` button, and covers all core Kodi 21 windows and dialogs.
+
+---
+
 ## v2.4.0 — 2026-12-31
 
 ### What's New

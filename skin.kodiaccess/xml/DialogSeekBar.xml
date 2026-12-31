@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+    <controls>
+        <control type="group">
+            <visible>Player.Seeking | Player.DisplayAfterSeek | Player.Paused | Player.Forwarding | Player.Rewinding</visible>
+            <left>460</left>
+            <top>40</top>
+            <width>1000</width>
+            <height>120</height>
+            <control type="image">
+                <left>0</left>
+                <top>0</top>
+                <width>1000</width>
+                <height>120</height>
+                <texture colordiffuse="dialog_bg">colors/white.png</texture>
+            </control>
+            <control type="label">
+                <left>24</left>
+                <top>14</top>
+                <width>650</width>
+                <height>46</height>
+                <font>font27</font>
+                <textcolor>accent</textcolor>
+                <label>$INFO[Player.Title]</label>
+            </control>
+            <control type="label">
+                <right>24</right>
+                <top>14</top>
+                <width>290</width>
+                <height>46</height>
+                <align>right</align>
+                <font>font27</font>
+                <label>$INFO[Player.Time] / $INFO[Player.Duration]</label>
+            </control>
+            <control type="progress">
+                <left>24</left>
+                <top>76</top>
+                <width>952</width>
+                <height>22</height>
+                <info>Player.Progress</info>
+            </control>
+        </control>
+    </controls>
+</window>

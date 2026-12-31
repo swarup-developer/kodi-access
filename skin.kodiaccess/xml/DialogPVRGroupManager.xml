@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+    <defaultcontrol always="true">11</defaultcontrol>
+    <controls>
+        <include>DialogBackdrop</include>
+        <include content="DialogBox">
+            <param name="x" value="220"/>
+            <param name="y" value="100"/>
+            <param name="w" value="1480"/>
+            <param name="h" value="880"/>
+        </include>
+        <control type="label" id="1">
+            <left>260</left>
+            <top>126</top>
+            <width>1400</width>
+            <height>64</height>
+            <font>font_heading</font>
+            <textcolor>accent</textcolor>
+            <label>Channel Group Manager</label>
+        </control>
+        <control type="list" id="11">
+            <left>260</left>
+            <top>210</top>
+            <width>1400</width>
+            <height>720</height>
+            <onup>11</onup>
+            <ondown>11</ondown>
+            <scrolltime>0</scrolltime>
+            <itemlayout width="1400" height="68">
+                <control type="image">
+                    <left>0</left><top>0</top><width>1400</width><height>66</height>
+                    <texture colordiffuse="surface">colors/white.png</texture>
+                </control>
+                <control type="label">
+                    <left>24</left><top>0</top><width>1352</width><height>66</height>
+                    <font>font_main</font>
+                    <label>$INFO[ListItem.Label]</label>
+                </control>
+            </itemlayout>
+            <focusedlayout width="1400" height="68">
+                <control type="image">
+                    <left>0</left><top>0</top><width>1400</width><height>66</height>
+                    <texture colordiffuse="focus_bg">colors/white.png</texture>
+                </control>
+                <control type="label">
+                    <left>24</left><top>0</top><width>1352</width><height>66</height>
+                    <font>font_main</font>
+                    <textcolor>focus_text</textcolor>
+                    <label>$INFO[ListItem.Label]</label>
+                </control>
+            </focusedlayout>
+        </control>
+    </controls>
+</window>

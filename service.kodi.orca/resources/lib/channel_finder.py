@@ -23,6 +23,7 @@ from stream_health import (
     clear_health_cache,
     is_known_dead,
     load_health_cache,
+    save_health_cache,
 )
 
 LOGGER = logging.getLogger("kodi_orca.channels")
@@ -536,7 +537,25 @@ def _pick_and_act_on_channel(
     if action_idx == 0:
         speak(f"Opening {chosen.label}", interrupt=True)
         if not play_channel(chosen, state_path=state_path):
-            speak("Could not start channel", interrupt=True)
+            # Mark stream offline in health cache and offer next channel
+            if health_cache_path:
+                import time as _time
+
+                hcache[chosen.key] = {"ok": False, "status": 0, "checked_at": _time.time()}
+                save_health_cache(health_cache_path, hcache)
+            next_idx = idx + 1
+            if next_idx < len(channels):
+                next_ch = channels[next_idx]
+                if dialog.yesno(
+                    "Channel Offline",
+                    f"{chosen.label} could not be opened and was marked offline.\nTry next channel ({next_ch.label})?",
+                    nolabel="No",
+                    yeslabel="Play next",
+                ):
+                    speak(f"Opening {next_ch.label}", interrupt=True)
+                    play_channel(next_ch, state_path=state_path)
+            else:
+                speak("Could not start channel", interrupt=True)
     elif action_idx == 1:
         now_fav = toggle_favorite(state_path, chosen)
         msg = (
@@ -831,3 +850,61 @@ def open_health_menu(
     elif idx == 2:
         clear_health_cache(health_cache_path)
         speak("Health cache cleared", interrupt=True)
+
+
+def open_now_and_next_guide(
+    *,
+    state_path: str | None,
+    iptv_data_dir: str | None,
+    reminders_path: str | None = None,
+    health_cache_path: str | None = None,
+    speak: Callable[..., None],
+) -> None:
+    """Flat radio-guide view showing what's airing right now across Favorites or a Profile."""
+    import xbmcgui  # type: ignore[import-not-found]
+
+    dialog = xbmcgui.Dialog()
+    state = load_channel_state(state_path)
+    favs = [
+        e for item in state["favorites"] if isinstance(item, dict) and (e := entry_from_dict(item))
+    ]
+    profs = list_profiles(state_path)
+    sources: list[tuple[str, list[ChannelEntry]]] = []
+    if favs:
+        sources.append(("Favorite channels", favs))
+    for pname, _ in profs:
+        pch = get_profile_channels(state_path, pname)
+        if pch:
+            sources.append((pname, pch))
+
+    if not sources:
+        speak("Save some favorites or a zapping profile first to use Now and Next Guide", interrupt=True)
+        return
+
+    src_idx = 0
+    if len(sources) > 1:
+        src_idx = dialog.select(
+            "Now and Next Guide source", [f"{label} ({len(chs)})" for label, chs in sources]
+        )
+        if src_idx < 0:
+            return
+
+    title, selected_channels = sources[src_idx]
+    # Enrich with live EPG data from Kodi PVR where available
+    live_by_id = {
+        ch.channel_id: ch
+        for ch in load_pvr_channels(iptv_data_dir=iptv_data_dir)
+        if ch.channel_id is not None
+    }
+    enriched = [
+        live_by_id.get(ch.channel_id, ch) if ch.channel_id is not None else ch
+        for ch in selected_channels
+    ]
+    _pick_and_act_on_channel(
+        enriched,
+        f"Now & Next: {title}",
+        state_path=state_path,
+        reminders_path=reminders_path,
+        health_cache_path=health_cache_path,
+        speak=speak,
+    )

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+    <defaultcontrol>11</defaultcontrol>
+    <controls>
+        <control type="group">
+            <left>520</left>
+            <top>40</top>
+            <width>880</width>
+            <height>160</height>
+            <control type="image">
+                <left>0</left>
+                <top>0</top>
+                <width>880</width>
+                <height>160</height>
+                <texture colordiffuse="border">colors/white.png</texture>
+            </control>
+            <control type="image">
+                <left>3</left>
+                <top>3</top>
+                <width>874</width>
+                <height>154</height>
+                <texture colordiffuse="dialog_bg">colors/white.png</texture>
+            </control>
+            <control type="label" id="10">
+                <left>32</left>
+                <top>20</top>
+                <width>560</width>
+                <height>48</height>
+                <font>font27</font>
+                <textcolor>accent</textcolor>
+            </control>
+            <control type="label" id="12">
+                <right>32</right>
+                <top>20</top>
+                <width>240</width>
+                <height>48</height>
+                <align>right</align>
+                <font>font27</font>
+            </control>
+            <control type="slider" id="11">
+                <left>32</left>
+                <top>90</top>
+                <width>816</width>
+                <height>34</height>
+                <onup>11</onup>
+                <ondown>11</ondown>
+                <onleft>11</onleft>
+                <onright>11</onright>
+            </control>
+        </control>
+    </controls>
+</window>

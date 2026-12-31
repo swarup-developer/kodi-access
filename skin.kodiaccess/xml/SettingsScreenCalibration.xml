@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+    <defaultcontrol>8</defaultcontrol>
+    <backgroundcolor>background</backgroundcolor>
+    <controls>
+        <include>FullScreenBg</include>
+        <control type="label" id="2"><left>80</left><top>120</top><width>1760</width><height>60</height><font>font_heading</font><textcolor>accent</textcolor></control>
+        <control type="label" id="3"><left>80</left><top>200</top><width>1760</width><height>60</height><font>font27</font></control>
+        <control type="mover" id="8"><left>40</left><top>40</top><width>64</width><height>64</height></control>
+        <control type="mover" id="9"><left>1816</left><top>976</top><width>64</width><height>64</height></control>
+        <control type="mover" id="10"><left>40</left><top>900</top><width>64</width><height>64</height></control>
+        <control type="resize" id="11"><left>928</left><top>508</top><width>64</width><height>64</height></control>
+    </controls>
+</window>

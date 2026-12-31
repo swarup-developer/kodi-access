@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<includes>
+    <default type="label">
+        <font>font_main</font>
+        <textcolor>text</textcolor>
+        <disabledcolor>text_disabled</disabledcolor>
+        <aligny>center</aligny>
+    </default>
+    <default type="fadelabel">
+        <font>font_main</font>
+        <textcolor>text</textcolor>
+        <scrollout>false</scrollout>
+        <pauseatend>2000</pauseatend>
+    </default>
+    <default type="textbox">
+        <font>font14</font>
+        <textcolor>text</textcolor>
+        <align>left</align>
+    </default>
+    <default type="button">
+        <height>72</height>
+        <width>360</width>
+        <font>font_main</font>
+        <textcolor>text</textcolor>
+        <focusedcolor>focus_text</focusedcolor>
+        <disabledcolor>text_disabled</disabledcolor>
+        <textoffsetx>24</textoffsetx>
+        <align>left</align>
+        <aligny>center</aligny>
+        <texturefocus colordiffuse="focus_bg">colors/white.png</texturefocus>
+        <texturenofocus colordiffuse="surface_alt">colors/white.png</texturenofocus>
+    </default>
+    <default type="togglebutton">
+        <height>72</height>
+        <font>font_main</font>
+        <textcolor>text</textcolor>
+        <focusedcolor>focus_text</focusedcolor>
+        <disabledcolor>text_disabled</disabledcolor>
+        <textoffsetx>24</textoffsetx>
+        <aligny>center</aligny>
+        <texturefocus colordiffuse="focus_bg">colors/white.png</texturefocus>
+        <texturenofocus colordiffuse="surface_alt">colors/white.png</texturenofocus>
+    </default>
+    <default type="radiobutton">
+        <height>72</height>
+        <font>font_main</font>
+        <textcolor>text</textcolor>
+        <focusedcolor>focus_text</focusedcolor>
+        <disabledcolor>text_disabled</disabledcolor>
+        <textoffsetx>24</textoffsetx>
+        <align>left</align>
+        <aligny>center</aligny>
+        <radioposx>0</radioposx>
+        <radiowidth>0</radiowidth>
+        <radioheight>0</radioheight>
+        <texturefocus colordiffuse="focus_bg">colors/white.png</texturefocus>
+        <texturenofocus colordiffuse="surface_alt">colors/white.png</texturenofocus>
+    </default>
+    <default type="spincontrolex">
+        <height>72</height>
+        <font>font_main</font>
+        <textcolor>text</textcolor>
+        <focusedcolor>focus_text</focusedcolor>
+        <disabledcolor>text_disabled</disabledcolor>
+        <textoffsetx>24</textoffsetx>
+        <aligny>center</aligny>
+        <texturefocus colordiffuse="focus_bg">colors/white.png</texturefocus>
+        <texturenofocus colordiffuse="surface_alt">colors/white.png</texturenofocus>
+    </default>
+    <default type="sliderex">
+        <height>72</height>
+        <font>font_main</font>
+        <textcolor>text</textcolor>
+        <focusedcolor>focus_text</focusedcolor>
+        <disabledcolor>text_disabled</disabledcolor>
+        <textoffsetx>24</textoffsetx>
+        <aligny>center</aligny>
+        <texturefocus colordiffuse="focus_bg">colors/white.png</texturefocus>
+        <texturenofocus colordiffuse="surface_alt">colors/white.png</texturenofocus>
+    </default>
+    <default type="edit">
+        <height>72</height>
+        <font>font_main</font>
+        <textcolor>text</textcolor>
+        <focusedcolor>focus_text</focusedcolor>
+        <disabledcolor>text_disabled</disabledcolor>
+        <textoffsetx>24</textoffsetx>
+        <aligny>center</aligny>
+        <texturefocus colordiffuse="focus_bg">colors/white.png</texturefocus>
+        <texturenofocus colordiffuse="surface_alt">colors/white.png</texturenofocus>
+    </default>
+    <default type="slider">
+        <height>32</height>
+        <texturesliderbar colordiffuse="border">colors/white.png</texturesliderbar>
+        <textureslidernib colordiffuse="white">colors/white.png</textureslidernib>
+        <textureslidernibfocus colordiffuse="focus_bg">colors/white.png</textureslidernibfocus>
+    </default>
+    <default type="progress">
+        <height>24</height>
+        <texturebg colordiffuse="surface_alt">colors/white.png</texturebg>
+        <midtexture colordiffuse="accent">colors/white.png</midtexture>
+    </default>
+    <default type="scrollbar">
+        <width>14</width>
+        <texturesliderbackground colordiffuse="surface">colors/white.png</texturesliderbackground>
+        <texturesliderbar colordiffuse="border">colors/white.png</texturesliderbar>
+        <texturesliderbarfocus colordiffuse="focus_bg">colors/white.png</texturesliderbarfocus>
+    </default>
+    <default type="list">
+        <scrolltime>0</scrolltime>
+    </default>
+    <default type="fixedlist">
+        <scrolltime>0</scrolltime>
+    </default>
+    <default type="panel">
+        <scrolltime>0</scrolltime>
+    </default>
+    <default type="grouplist">
+        <scrolltime>0</scrolltime>
+        <itemgap>6</itemgap>
+    </default>
+</includes>

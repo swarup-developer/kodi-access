@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+    <defaultcontrol always="true">95</defaultcontrol>
+    <backgroundcolor>background</backgroundcolor>
+    <controls>
+        <include>FullScreenBg</include>
+        <include content="TopHeader">
+            <param name="title" value="System Information"/>
+        </include>
+        <control type="grouplist" id="9000">
+            <left>40</left>
+            <top>124</top>
+            <width>360</width>
+            <height>864</height>
+            <orientation>vertical</orientation>
+            <control type="button" id="95"><width>360</width><label>$LOCALIZE[20037]</label></control>
+            <control type="button" id="94"><width>360</width><label>$LOCALIZE[13277]</label></control>
+            <control type="button" id="96"><width>360</width><label>$LOCALIZE[13279]</label></control>
+            <control type="button" id="97"><width>360</width><label>$LOCALIZE[13280]</label></control>
+            <control type="button" id="98"><width>360</width><label>$LOCALIZE[13281]</label></control>
+            <control type="button" id="99"><width>360</width><label>$LOCALIZE[19166]</label></control>
+            <control type="button" id="100"><width>360</width><label>$LOCALIZE[138]</label></control>
+        </control>
+        <control type="group">
+            <left>440</left>
+            <top>124</top>
+            <width>1440</width>
+            <height>864</height>
+            <control type="label" id="2"><left>24</left><top>20</top><width>1392</width><height>56</height><font>font27</font></control>
+            <control type="label" id="3"><left>24</left><top>88</top><width>1392</width><height>56</height><font>font27</font></control>
+            <control type="label" id="4"><left>24</left><top>156</top><width>1392</width><height>56</height><font>font27</font></control>
+            <control type="label" id="5"><left>24</left><top>224</top><width>1392</width><height>56</height><font>font27</font></control>
+            <control type="label" id="6"><left>24</left><top>292</top><width>1392</width><height>56</height><font>font27</font></control>
+            <control type="label" id="7"><left>24</left><top>360</top><width>1392</width><height>56</height><font>font27</font></control>
+            <control type="label" id="8"><left>24</left><top>428</top><width>1392</width><height>56</height><font>font27</font></control>
+            <control type="label" id="9"><left>24</left><top>496</top><width>1392</width><height>56</height><font>font27</font></control>
+            <control type="label" id="10"><left>24</left><top>564</top><width>1392</width><height>56</height><font>font27</font></control>
+            <control type="label" id="11"><left>24</left><top>632</top><width>1392</width><height>56</height><font>font27</font></control>
+        </control>
+        <include>BottomStatusBar</include>
+    </controls>
+</window>

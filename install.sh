@@ -9,14 +9,16 @@ DEST_DIR="${KODI_DIR}/addons/${ADDON_ID}"
 KEYMAPS_DIR="${KODI_DIR}/userdata/keymaps"
 DISABLE_OLD=0
 USE_LINK=0
+WITH_SKIN=0
 
 for arg in "$@"; do
   case "$arg" in
     --disable-old-tts) DISABLE_OLD=1 ;;
     --link) USE_LINK=1 ;;
+    --with-skin) WITH_SKIN=1 ;;
     *)
       echo "Unknown option: $arg" >&2
-      echo "Usage: $0 [--link] [--disable-old-tts]" >&2
+      echo "Usage: $0 [--link] [--disable-old-tts] [--with-skin]" >&2
       exit 1
       ;;
   esac
@@ -98,4 +100,18 @@ PY
   fi
 fi
 
-echo "Done! Launch Kodi to use Kodi Orca Screen Reader."
+if [[ "$WITH_SKIN" -eq 1 ]]; then
+  SKIN_ID="skin.kodiaccess"
+  SKIN_SRC="${REPO_DIR}/${SKIN_ID}"
+  SKIN_DEST="${KODI_DIR}/addons/${SKIN_ID}"
+  rm -rf "${SKIN_DEST}"
+  if [[ "$USE_LINK" -eq 1 ]]; then
+    ln -s "${SKIN_SRC}" "${SKIN_DEST}"
+    echo "Linked ${SKIN_DEST} -> ${SKIN_SRC}"
+  else
+    cp -a "${SKIN_SRC}" "${SKIN_DEST}"
+    echo "Copied ${SKIN_SRC} -> ${SKIN_DEST}"
+  fi
+fi
+
+echo "Done! Launch Kodi to use Kodi Access."

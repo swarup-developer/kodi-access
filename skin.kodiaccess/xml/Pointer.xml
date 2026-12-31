@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+    <defaultcontrol>-</defaultcontrol>
+    <coordinates>
+        <left>0</left>
+        <top>0</top>
+    </coordinates>
+    <controls>
+        <control type="image" id="1">
+            <width>16</width>
+            <height>16</height>
+            <texture colordiffuse="focus_bg">colors/white.png</texture>
+        </control>
+        <control type="image" id="2">
+            <width>20</width>
+            <height>20</height>
+            <texture colordiffuse="accent">colors/white.png</texture>
+        </control>
+        <control type="image" id="3">
+            <width>20</width>
+            <height>20</height>
+            <texture colordiffuse="focus_bg">colors/white.png</texture>
+        </control>
+        <control type="image" id="4">
+            <width>20</width>
+            <height>20</height>
+            <texture colordiffuse="danger">colors/white.png</texture>
+        </control>
+    </controls>
+</window>

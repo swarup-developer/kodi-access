@@ -23,10 +23,12 @@ from channel_finder import (
     open_channel_search,
     open_favorites_browser,
     open_health_menu,
+    open_now_and_next_guide,
     open_profiles_browser,
     open_recents_browser,
     play_channel,
 )
+from diagnostics import build_diagnostics_text, save_diagnostics_report
 from epg_reminders import load_reminders, remove_reminder
 from kodi_rpc import call_jsonrpc
 
@@ -410,10 +412,16 @@ def open_access_hub(
     subtitle_duck_enabled: bool,
     subtitle_status: str,
     ducking_preset: str = "balanced",
+    brief_mode: bool = False,
+    kodi_log_path: str | None = None,
+    active_backend: str = "",
+    settings_summary: dict[str, Any] | None = None,
     on_toggle_hide_dead: Callable[[bool], None],
     on_toggle_subtitle_reader: Callable[[bool], None],
     on_toggle_subtitle_duck: Callable[[bool], None],
     on_set_ducking_preset: Callable[[str], None] | None = None,
+    on_toggle_brief_mode: Callable[[], None] | None = None,
+    on_run_wizard: Callable[[], None] | None = None,
     on_backup_restored: Callable[[], None],
     speak: Callable[..., None],
     set_sleep_timer: Callable[[int], None],
@@ -433,6 +441,7 @@ def open_access_hub(
         "Live TV: Quick Zapping Profiles",
         "Live TV: Favorite channels",
         "Live TV: Recent channels",
+        "Live TV: Now & Next Guide",
         "Live TV: EPG Reminders",
         "Live TV: Dead-Stream Health Checker",
         "Add-ons: Accessible Add-on Manager",
@@ -441,6 +450,9 @@ def open_access_hub(
         "Media: Continue watching",
         sleep_label,
         "Data: Backup & Restore",
+        "Data: Save diagnostics report",
+        f"Reader: Brief mode ({'ON' if brief_mode else 'OFF'})",
+        "Reader: Run setup wizard",
         "Reader: Check for updates",
         "Reader: Open settings",
         "Reader: Status & version",
@@ -501,8 +513,16 @@ def open_access_hub(
             speak=speak,
         )
     elif idx == 6:
-        _open_reminders_menu(reminders_path, state_path, speak)
+        open_now_and_next_guide(
+            state_path=state_path,
+            iptv_data_dir=iptv_data_dir,
+            reminders_path=reminders_path,
+            health_cache_path=health_cache_path,
+            speak=speak,
+        )
     elif idx == 7:
+        _open_reminders_menu(reminders_path, state_path, speak)
+    elif idx == 8:
         open_health_menu(
             iptv_data_dir=iptv_data_dir,
             health_cache_path=health_cache_path,
@@ -510,26 +530,42 @@ def open_access_hub(
             on_toggle_hide_dead=on_toggle_hide_dead,
             speak=speak,
         )
-    elif idx == 8:
-        open_addon_manager(speak=speak)
     elif idx == 9:
+        open_addon_manager(speak=speak)
+    elif idx == 10:
         speak("Opening file browser to install ZIP", interrupt=True)
         xbmc.executebuiltin("InstallFromZip")
-    elif idx == 10:
-        _open_media_search(speak)
     elif idx == 11:
-        _open_continue_watching(speak)
+        _open_media_search(speak)
     elif idx == 12:
-        _open_sleep_timer(set_sleep_timer, sleep_remaining_minutes, speak)
+        _open_continue_watching(speak)
     elif idx == 13:
-        _open_backup_restore_menu(profile_dir, addon, version, on_backup_restored, speak)
+        _open_sleep_timer(set_sleep_timer, sleep_remaining_minutes, speak)
     elif idx == 14:
-        on_command("CHECK_UPDATE")
+        _open_backup_restore_menu(profile_dir, addon, version, on_backup_restored, speak)
     elif idx == 15:
-        on_command("SETTINGS")
-    elif idx == 16:
-        on_command("STATUS")
-    elif idx == 17:
-        on_command("RELOAD")
+        stamp = time.strftime("%Y%m%d-%H%M%S")
+        dest = os.path.join(profile_dir, f"kodi-access-diagnostics-{stamp}.txt")
+        content = build_diagnostics_text(
+            version=version,
+            backend=active_backend,
+            settings_summary=settings_summary or {},
+            kodi_log_path=kodi_log_path,
+        )
+        save_diagnostics_report(dest, content)
+        speak("Diagnostics report saved", interrupt=True)
+        xbmcgui.Dialog().notification("Kodi Access", os.path.basename(dest), time=4000)
+    elif idx == 16 and on_toggle_brief_mode is not None:
+        on_toggle_brief_mode()
+    elif idx == 17 and on_run_wizard is not None:
+        on_run_wizard()
     elif idx == 18:
+        on_command("CHECK_UPDATE")
+    elif idx == 19:
+        on_command("SETTINGS")
+    elif idx == 20:
+        on_command("STATUS")
+    elif idx == 21:
+        on_command("RELOAD")
+    elif idx == 22:
         on_command("HELP")

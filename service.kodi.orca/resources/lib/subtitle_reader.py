@@ -89,14 +89,14 @@ def find_external_subtitle(media_path: str) -> str | None:
         for ext in (".srt", ".vtt")
     ]
     for cand in exact_candidates:
-        if os.path.isfile(cand):
+        if os.path.isfile(cand) and not os.path.islink(cand):
             return cand
     try:
         for entry in sorted(os.listdir(directory)):
             low = entry.lower()
             if low.startswith(stem + ".") and (low.endswith(".srt") or low.endswith(".vtt")):
                 full = os.path.join(directory, entry)
-                if os.path.isfile(full):
+                if os.path.isfile(full) and not os.path.islink(full):
                     return full
     except OSError:
         return None
@@ -106,10 +106,13 @@ def find_external_subtitle(media_path: str) -> str | None:
 def _player_time_to_sec(time_obj: object) -> float | None:
     if not isinstance(time_obj, dict):
         return None
-    h = int(time_obj.get("hours", 0) or 0)
-    m = int(time_obj.get("minutes", 0) or 0)
-    s = int(time_obj.get("seconds", 0) or 0)
-    ms = int(time_obj.get("milliseconds", 0) or 0)
+    try:
+        h = int(time_obj.get("hours", 0) or 0)
+        m = int(time_obj.get("minutes", 0) or 0)
+        s = int(time_obj.get("seconds", 0) or 0)
+        ms = int(time_obj.get("milliseconds", 0) or 0)
+    except (TypeError, ValueError):
+        return None
     return h * 3600.0 + m * 60.0 + s + ms / 1000.0
 
 

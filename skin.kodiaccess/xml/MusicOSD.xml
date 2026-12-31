@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+    <onload condition="!Player.PauseEnabled">SetFocus(603)</onload>
+    <defaultcontrol always="true">602</defaultcontrol>
+    <controls>
+        <control type="group">
+            <left>0</left>
+            <bottom>0</bottom>
+            <width>1920</width>
+            <height>220</height>
+            <control type="image">
+                <left>0</left>
+                <top>0</top>
+                <width>1920</width>
+                <height>220</height>
+                <texture colordiffuse="dialog_bg">colors/white.png</texture>
+            </control>
+            <control type="label">
+                <left>32</left>
+                <top>12</top>
+                <width>1300</width>
+                <height>44</height>
+                <font>font27</font>
+                <textcolor>accent</textcolor>
+                <label>$INFO[Player.Title]</label>
+            </control>
+            <control type="label">
+                <right>32</right>
+                <top>12</top>
+                <width>520</width>
+                <height>44</height>
+                <align>right</align>
+                <font>font14</font>
+                <textcolor>text_muted</textcolor>
+                <label>$INFO[Player.Time] / $INFO[Player.Duration]</label>
+            </control>
+            <control type="grouplist" id="201">
+                <left>32</left>
+                <top>76</top>
+                <width>1856</width>
+                <height>72</height>
+                <orientation>horizontal</orientation>
+                <itemgap>10</itemgap>
+                <onup>87</onup>
+                <ondown>87</ondown>
+                <control type="button" id="600">
+                    <width>160</width>
+                    <align>center</align>
+                    <label>Previous</label>
+                    <onclick>PlayerControl(Previous)</onclick>
+                </control>
+                <control type="button" id="601">
+                    <width>150</width>
+                    <align>center</align>
+                    <label>Rewind</label>
+                    <onclick>PlayerControl(Rewind)</onclick>
+                </control>
+                <control type="button" id="602">
+                    <width>190</width>
+                    <align>center</align>
+                    <label>Play / Pause</label>
+                    <onclick>PlayerControl(Play)</onclick>
+                </control>
+                <control type="button" id="603">
+                    <width>120</width>
+                    <align>center</align>
+                    <label>Stop</label>
+                    <onclick>PlayerControl(Stop)</onclick>
+                </control>
+                <control type="button" id="606">
+                    <width>160</width>
+                    <align>center</align>
+                    <label>Forward</label>
+                    <onclick>PlayerControl(Forward)</onclick>
+                </control>
+                <control type="button" id="607">
+                    <width>120</width>
+                    <align>center</align>
+                    <label>Next</label>
+                    <onclick>PlayerControl(Next)</onclick>
+                </control>
+                <control type="button" id="70051">
+                    <width>160</width>
+                    <align>center</align>
+                    <label>Playlist</label>
+                    <onclick>ActivateWindow(musicplaylist)</onclick>
+                </control>
+                <control type="button" id="70053">
+                    <width>150</width>
+                    <align>center</align>
+                    <label>Repeat</label>
+                    <onclick>PlayerControl(Repeat)</onclick>
+                </control>
+                <control type="button" id="70054">
+                    <width>150</width>
+                    <align>center</align>
+                    <label>Shuffle</label>
+                    <onclick>PlayerControl(Random)</onclick>
+                </control>
+                <control type="button" id="70048">
+                    <width>160</width>
+                    <align>center</align>
+                    <label>Settings</label>
+                    <onclick>ActivateWindow(osdaudiosettings)</onclick>
+                </control>
+            </control>
+            <control type="button" id="87">
+                <left>32</left>
+                <top>160</top>
+                <width>1856</width>
+                <height>44</height>
+                <align>center</align>
+                <label>Seek bar (Left / Right to jump)</label>
+                <onup>201</onup>
+                <ondown>201</ondown>
+                <onleft>StepBack</onleft>
+                <onright>StepForward</onright>
+                <visible>Player.SeekEnabled</visible>
+            </control>
+        </control>
+    </controls>
+</window>

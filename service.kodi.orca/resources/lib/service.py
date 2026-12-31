@@ -20,6 +20,7 @@ import xbmcvfs  # type: ignore[import-not-found]
 import __init__ as pkg_meta
 from access_hub import open_access_hub, open_accessible_player
 from addon_manager import open_addon_manager
+from audio_description import AudioDescriptionPreferer
 from audio_ducker import AudioDucker
 from backends.manager import SpeechManager
 from channel_finder import ChannelEntry, open_channel_search, play_channel
@@ -35,6 +36,7 @@ from updater import (
     format_whats_new,
     should_check_now,
 )
+from window_focus import WindowFocusWatcher
 
 ADDON_ID = "service.kodi.orca"
 HELP_TEXT = (
@@ -52,6 +54,7 @@ HELP_TEXT = (
     "Control Shift T reads playback status. "
     "Control Shift D or C reads time and date. "
     "Control Shift B reads active speech backend. "
+    "Control Shift V toggles brief or verbose speech. "
     "Control Shift I reads status. "
     "Alt Shift Plus or Minus adjusts speech rate. "
     "Control Shift S stops speech. "
@@ -68,6 +71,9 @@ _RELOADABLE_MODULES = (
     "updater",
     "kodi_rpc",
     "audio_ducker",
+    "audio_description",
+    "window_focus",
+    "diagnostics",
     "stream_health",
     "epg_reminders",
     "subtitle_reader",
@@ -137,6 +143,7 @@ class KodiOrcaService(xbmc.Monitor):
         self._iptv_data_dir = xbmcvfs.translatePath(
             "special://userdata/addon_data/pvr.iptvsimple/"
         )
+        self._kodi_log_path = xbmcvfs.translatePath("special://logpath/kodi.log")
 
         self._settings = load_settings(self._addon)
         _configure_logging(self._settings.debug_logging)
@@ -167,6 +174,14 @@ class KodiOrcaService(xbmc.Monitor):
             duck_volume=self._settings.subtitle_duck_volume,
             use_external_ducker=True,
         )
+        self._audio_desc = AudioDescriptionPreferer(
+            speak=self._speech.speak,
+            enabled=self._settings.auto_audio_description,
+        )
+        self._focus_watcher = WindowFocusWatcher(
+            enabled=self._settings.pause_when_unfocused,
+        )
+        self._next_ad_check = 0.0
         self._sync_keymap()
 
         self._update_lock = threading.Lock()
@@ -342,6 +357,8 @@ class KodiOrcaService(xbmc.Monitor):
             new_updater_mod = importlib.import_module("updater")
             new_reminders_mod = importlib.import_module("epg_reminders")
             new_ducker_mod = importlib.import_module("audio_ducker")
+            new_ad_mod = importlib.import_module("audio_description")
+            new_focus_mod = importlib.import_module("window_focus")
             new_subtitles_mod = importlib.import_module("subtitle_reader")
             new_channels_mod = importlib.import_module("channel_finder")
             new_addons_mod = importlib.import_module("addon_manager")
@@ -372,6 +389,8 @@ class KodiOrcaService(xbmc.Monitor):
         globals()["should_check_now"] = new_updater_mod.should_check_now
         globals()["pop_due_reminders"] = new_reminders_mod.pop_due_reminders
         globals()["AudioDucker"] = new_ducker_mod.AudioDucker
+        globals()["AudioDescriptionPreferer"] = new_ad_mod.AudioDescriptionPreferer
+        globals()["WindowFocusWatcher"] = new_focus_mod.WindowFocusWatcher
         globals()["SmartSubtitleReader"] = new_subtitles_mod.SmartSubtitleReader
         globals()["ChannelEntry"] = new_channels_mod.ChannelEntry
         globals()["play_channel"] = new_channels_mod.play_channel
@@ -415,6 +434,13 @@ class KodiOrcaService(xbmc.Monitor):
             duck_volume=self._settings.subtitle_duck_volume,
             use_external_ducker=True,
         )
+        self._audio_desc = new_ad_mod.AudioDescriptionPreferer(
+            speak=self._speech.speak,
+            enabled=self._settings.auto_audio_description,
+        )
+        self._focus_watcher = new_focus_mod.WindowFocusWatcher(
+            enabled=self._settings.pause_when_unfocused,
+        )
         self._sync_keymap()
         self._schedule_next_update()
         self._sounds.play("on")
@@ -452,6 +478,61 @@ class KodiOrcaService(xbmc.Monitor):
             preset=self._settings.audio_ducking_preset,
             speech_rate=self._settings.speech_rate,
         )
+
+    def _on_toggle_brief_mode(self) -> None:
+        new_val = not self._settings.brief_mode
+        self._set_bool_setting("brief_mode", new_val)
+        self._reader.update_settings(self._settings)
+        self._speech.speak("Brief mode" if new_val else "Verbose mode", interrupt=True)
+
+    def _run_setup_wizard(self) -> None:
+        import xbmcgui  # type: ignore[import-not-found]
+
+        dialog = xbmcgui.Dialog()
+        # Step 1: Speech engine
+        backend_ids = ["auto", "orca", "speechd", "espeak-ng"]
+        backend_labels = [
+            "Auto (Linda / Orca, then fallbacks)",
+            "Linda / Orca (D-Bus)",
+            "Speech Dispatcher",
+            "eSpeak-NG",
+        ]
+        bidx = dialog.select("Setup Step 1 of 3: Choose speech engine", backend_labels)
+        if bidx >= 0:
+            try:
+                self._addon.setSetting("backend", backend_ids[bidx])
+            except Exception:
+                pass
+            self._settings.backend = backend_ids[bidx]
+            self._speech.configure(
+                self._settings.backend,
+                self._settings.speech_rate,
+                punctuation=self._settings.punctuation,
+            )
+
+        # Step 2: Audio ducking preset
+        preset_ids = ["balanced", "subtle", "deep", "off"]
+        preset_labels = [
+            "VoiceOver Balanced (45% volume)",
+            "Subtle (70% volume)",
+            "Deep (22% volume)",
+            "Off",
+        ]
+        pidx = dialog.select("Setup Step 2 of 3: Smooth audio ducking", preset_labels)
+        if pidx >= 0:
+            self._on_set_ducking_preset(preset_ids[pidx])
+
+        # Step 3: Audio Description preference
+        ad_on = dialog.yesno(
+            "Setup Step 3 of 3: Audio Description",
+            "Automatically switch to Audio Description (AD) audio tracks when a movie or show has one?",
+            nolabel="No",
+            yeslabel="Yes",
+        )
+        self._set_bool_setting("auto_audio_description", bool(ad_on))
+        self._audio_desc.enabled = bool(ad_on)
+        self._set_bool_setting("first_run_completed", True)
+        self._speech.speak("Setup complete", interrupt=True)
 
     def _on_set_ducking_preset(self, preset: str) -> None:
         try:
@@ -580,6 +661,8 @@ class KodiOrcaService(xbmc.Monitor):
         self._reader.update_settings(self._settings)
         self._subtitles.set_enabled(self._settings.subtitle_reader)
         self._subtitles.duck_volume = self._settings.subtitle_duck_volume
+        self._audio_desc.enabled = self._settings.auto_audio_description
+        self._focus_watcher.enabled = self._settings.pause_when_unfocused
         self._ducker.configure(
             enabled=self._settings.subtitle_duck_volume,
             preset=self._settings.audio_ducking_preset,
@@ -645,7 +728,20 @@ class KodiOrcaService(xbmc.Monitor):
         elif cmd == "RELOAD":
             with self._update_lock:
                 self._manual_reload_requested = True
+        elif cmd == "TOGGLE_BRIEF":
+            self._on_toggle_brief_mode()
         elif cmd == "ACCESS_HUB":
+            settings_summary = {
+                "backend": self._settings.backend,
+                "speech_rate": self._settings.speech_rate,
+                "audio_ducking_preset": self._settings.audio_ducking_preset,
+                "brief_mode": self._settings.brief_mode,
+                "pause_when_unfocused": self._settings.pause_when_unfocused,
+                "auto_audio_description": self._settings.auto_audio_description,
+                "subtitle_reader": self._settings.subtitle_reader,
+                "hide_dead_channels": self._settings.hide_dead_channels,
+                "poll_interval_ms": self._settings.poll_interval_ms,
+            }
             self._run_dialog_async(
                 lambda: open_access_hub(
                     profile_dir=self._profile_dir,
@@ -660,10 +756,16 @@ class KodiOrcaService(xbmc.Monitor):
                     subtitle_duck_enabled=self._settings.subtitle_duck_volume,
                     subtitle_status=self._subtitles.status,
                     ducking_preset=self._settings.audio_ducking_preset,
+                    brief_mode=self._settings.brief_mode,
+                    kodi_log_path=self._kodi_log_path,
+                    active_backend=self._display_backend_name(),
+                    settings_summary=settings_summary,
                     on_toggle_hide_dead=self._on_toggle_hide_dead,
                     on_toggle_subtitle_reader=self._on_toggle_subtitle_reader,
                     on_toggle_subtitle_duck=self._on_toggle_subtitle_duck,
                     on_set_ducking_preset=self._on_set_ducking_preset,
+                    on_toggle_brief_mode=self._on_toggle_brief_mode,
+                    on_run_wizard=self._run_setup_wizard,
                     on_backup_restored=self.onSettingsChanged,
                     speak=self._speech.speak,
                     set_sleep_timer=self._set_sleep_timer,
@@ -762,6 +864,22 @@ class KodiOrcaService(xbmc.Monitor):
                     self._subtitles.tick()
                 except Exception as exc:
                     self._logger.debug("Subtitle tick failed: %s", exc)
+
+            if self._settings.auto_audio_description and now >= self._next_ad_check:
+                self._next_ad_check = now + 2.0
+                try:
+                    if xbmc.getCondVisibility("Player.HasVideo"):
+                        self._audio_desc.check_and_select()
+                    else:
+                        self._audio_desc.reset()
+                except Exception as exc:
+                    self._logger.debug("Audio description check failed: %s", exc)
+
+            # Smart Focus Sync: skip UI polling while user Alt+Tabbed to another app
+            if not self._focus_watcher.is_kodi_focused():
+                if self.waitForAbort(0.25):
+                    break
+                continue
 
             try:
                 self._reader.poll()

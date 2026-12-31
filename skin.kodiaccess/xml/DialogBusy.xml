@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<window>
+    <controls>
+        <control type="group">
+            <visible>!Window.IsActive(startup) + !Player.Caching</visible>
+            <control type="image">
+                <left>760</left>
+                <top>480</top>
+                <width>400</width>
+                <height>120</height>
+                <texture colordiffuse="dialog_bg">colors/white.png</texture>
+            </control>
+            <control type="label">
+                <left>760</left>
+                <top>480</top>
+                <width>400</width>
+                <height>120</height>
+                <align>center</align>
+                <font>font_heading</font>
+                <textcolor>accent</textcolor>
+                <label>Working...</label>
+            </control>
+        </control>
+    </controls>
+</window>
