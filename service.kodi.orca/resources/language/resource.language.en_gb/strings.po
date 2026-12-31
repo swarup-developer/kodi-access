@@ -91,11 +91,11 @@ msgid "Play on/off and update sound effects"
 msgstr ""
 
 msgctxt "#30020"
-msgid "Auto (Orca/Linda, then fallbacks)"
+msgid "Auto (Linda / Orca, then fallbacks)"
 msgstr ""
 
 msgctxt "#30021"
-msgid "Orca / Linda (D-Bus)"
+msgid "Linda / Orca (D-Bus)"
 msgstr ""
 
 msgctxt "#30022"

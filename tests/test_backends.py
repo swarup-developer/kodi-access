@@ -94,6 +94,34 @@ def test_coalescing_interrupt_drops_stale_items():
         mgr.close()
 
 
+def test_linda_orca1_constants_and_message_limit():
+    from backends.orca_backend import (
+        MAX_MESSAGE_LENGTH,
+        ORCA1_BUS_NAME,
+        ORCA1_IFACE,
+        ORCA1_OBJ_PATH,
+        ORCA1_SPEECH_IFACE,
+        ORCA1_SPEECH_MGR_PATH,
+        ORCA_BUS_NAME,
+        OrcaBackend,
+    )
+
+    assert ORCA_BUS_NAME == "org.gnome.Orca.Service"
+    assert ORCA1_BUS_NAME == "org.gnome.Orca1.Service"
+    assert ORCA1_OBJ_PATH == "/org/gnome/Orca1/Service"
+    assert ORCA1_IFACE == "org.gnome.Orca1.Service"
+    assert ORCA1_SPEECH_MGR_PATH == "/org/gnome/Orca1/Service/SpeechManager"
+    assert ORCA1_SPEECH_IFACE == "org.gnome.Orca1.SpeechManager"
+    assert MAX_MESSAGE_LENGTH == 10_000
+    b = OrcaBackend()
+    try:
+        # Must expose both proxy slots for Linda handover compatibility
+        assert hasattr(b, "_orca_proxy")
+        assert hasattr(b, "_orca1_proxy")
+    finally:
+        b.close()
+
+
 def test_explicit_backend_selection_and_repeat():
     orca = StubBackend("orca")
     espeak = StubBackend("espeak-ng")

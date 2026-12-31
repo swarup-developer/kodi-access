@@ -37,11 +37,11 @@ from updater import (
 
 ADDON_ID = "service.kodi.orca"
 HELP_TEXT = (
-    "Kodi Access shortcuts. "
-    "Control Shift H opens Kodi Access Hub. "
-    "Control Shift M opens Accessible Media Player. "
+    "Screen reader shortcuts. "
+    "Control Shift H opens Access Hub. "
+    "Control Shift M opens Media Player. "
     "Control Shift G searches Live TV channels. "
-    "Control Shift A opens Accessible Add-on Manager. "
+    "Control Shift A opens Add-on Manager. "
     "F12 toggles speech. "
     "Shift F12 repeats last message. "
     "Alt F12 reads item details. "
@@ -51,7 +51,7 @@ HELP_TEXT = (
     "Control Shift T reads playback status. "
     "Control Shift D or C reads time and date. "
     "Control Shift B reads active speech backend. "
-    "Control Shift I reads reader status. "
+    "Control Shift I reads status. "
     "Alt Shift Plus or Minus adjusts speech rate. "
     "Control Shift S stops speech. "
     "Control Shift U checks for updates. "
@@ -231,25 +231,18 @@ class KodiOrcaService(xbmc.Monitor):
                     self._speech.speak("Already up to date", interrupt=True)
                 return
 
+            # Skip version the user explicitly declined with "No" (unless checked manually)
+            if not manual:
+                from updater import load_update_state
+
+                if load_update_state(self._update_state_path).get("skipped_version") == info.version:
+                    return
+
             self._logger.info("Update found: %s (current %s)", info.version, self._version)
             self._sounds.play("update")
-            whats_new = format_whats_new(info.notes)
-            if whats_new:
-                announce = (
-                    f"Update found, version {info.version}. "
-                    f"What's new: {whats_new}. Installing."
-                )
-            else:
-                announce = f"Update found, version {info.version}. Installing."
-            self._speech.speak(announce, interrupt=False, important=True)
 
-            new_version = download_and_install_update(
-                info,
-                self._addon_path,
-                current_version=self._version,
-            )
-            with self._update_lock:
-                self._pending_reload_version = new_version
+            # Wait patiently on a persistent Yes/No dialog — NEVER install before user confirms!
+            self._prompt_update_dialog(info)
         except Exception as exc:
             self._logger.warning("Auto-update failed: %s", exc)
             self._sounds.play("error")
@@ -258,6 +251,69 @@ class KodiOrcaService(xbmc.Monitor):
         finally:
             with self._update_lock:
                 self._checking_update = False
+
+    def _prompt_update_dialog(self, info) -> None:
+        import xbmcgui  # type: ignore[import-not-found]
+        from updater import load_update_state, save_update_state
+
+        whats_new = format_whats_new(info.notes, max_chars=450)
+        body_lines = [
+            f"Current version: {self._version}",
+            f"New version: {info.version}",
+        ]
+        if whats_new:
+            body_lines.append("")
+            body_lines.append(f"What's New: {whats_new}")
+        body_lines.append("")
+        body_lines.append("Install this update now?")
+        message = "\n".join(body_lines)
+
+        # Wait for dialog slot if another menu is open
+        while True:
+            with self._update_lock:
+                if not self._dialog_open:
+                    self._dialog_open = True
+                    break
+            if self.waitForAbort(0.5):
+                return
+
+        try:
+            confirmed = xbmcgui.Dialog().yesno(
+                f"Update Available ({info.version})",
+                message,
+                nolabel="No",
+                yeslabel="Yes",
+            )
+        finally:
+            with self._update_lock:
+                self._dialog_open = False
+
+        if not confirmed:
+            state = load_update_state(self._update_state_path)
+            state["skipped_version"] = info.version
+            save_update_state(self._update_state_path, state)
+            self._speech.speak("Update skipped", interrupt=True)
+            return
+
+        # User confirmed Yes -> download, verify SHA-256, install, and hot-reload
+        self._speech.speak(f"Downloading version {info.version}", interrupt=False, important=True)
+        try:
+            new_version = download_and_install_update(
+                info,
+                self._addon_path,
+                current_version=self._version,
+            )
+        except Exception as exc:
+            self._logger.warning("Update install failed: %s", exc)
+            self._sounds.play("error")
+            self._speech.speak("Update failed", interrupt=True)
+            return
+
+        state = load_update_state(self._update_state_path)
+        state.pop("skipped_version", None)
+        save_update_state(self._update_state_path, state)
+        with self._update_lock:
+            self._pending_reload_version = new_version
 
     def _hot_reload_reader(self, new_version: str | None = None) -> None:
         """Restart the screen reader in-process without restarting Kodi."""
@@ -343,13 +399,13 @@ class KodiOrcaService(xbmc.Monitor):
         self._sounds.play("on")
         if new_version:
             self._speech.speak(
-                f"Screen reader updated to version {new_version}",
+                f"Updated to version {new_version}",
                 interrupt=False,
                 important=True,
             )
         else:
             self._speech.speak(
-                f"Screen reader restarted, version {self._version}",
+                "Screen reader on",
                 interrupt=True,
             )
 
@@ -451,13 +507,19 @@ class KodiOrcaService(xbmc.Monitor):
 
         threading.Thread(target=_worker, name="kodi-access-ui", daemon=True).start()
 
+    def _display_backend_name(self) -> str:
+        raw = self._speech.active_backend_name or self._settings.backend
+        if raw == "orca":
+            return "Linda"
+        return raw
+
     def _announce_status(self) -> None:
-        backend = self._speech.active_backend_name or self._settings.backend
+        backend = self._display_backend_name()
         sounds_state = "on" if self._settings.play_sounds else "off"
         upd_state = "on" if self._settings.auto_update else "off"
         sub_state = "on" if self._settings.subtitle_reader else "off"
         msg = (
-            f"Kodi Access version {self._version}, "
+            f"Version {self._version}, "
             f"backend {backend}, "
             f"poll {self._settings.poll_interval_ms} milliseconds, "
             f"sounds {sounds_state}, "
@@ -507,7 +569,7 @@ class KodiOrcaService(xbmc.Monitor):
         elif cmd in ("TIME", "DATETIME"):
             self._reader.announce_datetime()
         elif cmd == "BACKEND":
-            backend = self._speech.active_backend_name or self._settings.backend
+            backend = self._display_backend_name()
             self._speech.speak(f"Speech backend {backend}", interrupt=True)
         elif cmd == "RATE_UP":
             new_rate = min(100, self._settings.speech_rate + 10)
@@ -610,7 +672,7 @@ class KodiOrcaService(xbmc.Monitor):
         if self._settings.enabled:
             self._sounds.play("on")
             if self._settings.announce_startup:
-                self._speech.speak("Kodi Access ready", interrupt=False)
+                self._speech.speak("Screen reader on", interrupt=False)
 
         while not self.abortRequested():
             pending_ver = None

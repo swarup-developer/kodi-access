@@ -26,7 +26,7 @@ A fast, complete accessibility suite for **Kodi on Linux**. It reads everything 
 
 1. Download the latest `kodi-access-*.zip` from the Releases page.
 2. Open **Kodi** → **Add-ons** → **Install from zip file**.
-3. Choose the downloaded ZIP — you will hear a chime and *"Kodi Orca Reader ready"*.
+3. Choose the downloaded ZIP — you will hear a chime and *"Screen reader on"*.
 
 ### Option 2: Using the installer script
 

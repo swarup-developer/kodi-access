@@ -5,6 +5,15 @@ Version numbers are sourced dynamically from `service.kodi.orca/addon.xml`.
 
 ---
 
+## v2.3.0 — 2026-12-31
+
+### What's New
+- **Yes/No Update Confirmation Dialog:** Updates no longer install and disappear before you can read them. When a new version is found, a persistent dialog shows the current version, new version, and full *What's New* summary, and only downloads/installs after you press **Yes** (or skips that version if you press **No**).
+- **Full Linda (`getlinda/linda`) D-Bus Compatibility:** Directly matches Linda's `speakService.py` by supporting both `org.gnome.Orca.Service` (`PresentMessage` + `SpeechAndVerbosityManager.InterruptSpeech`) and `org.gnome.Orca1.Service` (`SpeakMessage` + `SpeechManager.InterruptSpeech`), respecting Linda's `10,000`-character message limit, and never calling `Quit`.
+- **Clean Speech Wording:** Startup now announces simply **"Screen reader on"** instead of saying "Orca" or "Kodi Access ready", and status/help/backend announcements refer to **Linda** / **Screen reader** cleanly.
+
+---
+
 ## v2.2.0 — 2026-12-31
 
 ### What's New
