@@ -42,6 +42,26 @@ msgctxt "#30008"
 msgid "Automatic Updates"
 msgstr ""
 
+msgctxt "#30009"
+msgid "Live TV & Media"
+msgstr ""
+
+msgctxt "#30017"
+msgid "Channel Finder & Subtitles"
+msgstr ""
+
+msgctxt "#30050"
+msgid "Hide offline/dead channels in Channel Finder"
+msgstr ""
+
+msgctxt "#30051"
+msgid "Smart Subtitle Reader (speak external SRT/VTT subtitles)"
+msgstr ""
+
+msgctxt "#30052"
+msgid "Duck media volume while speaking subtitles"
+msgstr ""
+
 msgctxt "#30010"
 msgid "Enable screen reader"
 msgstr ""

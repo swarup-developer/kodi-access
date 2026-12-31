@@ -5,6 +5,19 @@ Version numbers are sourced dynamically from `service.kodi.orca/addon.xml`.
 
 ---
 
+## v2.2.0 — 2026-12-31
+
+### What's New
+- **Fixed Media Player Accessibility & Fullscreen Focus:** Suppresses stale background channel/list reading during fullscreen playback (`fullscreenvideo`, `fullscreenlivetv`, `fullscreenradio`, `visualisation`) and maps every empty-label Kodi 21 Estuary `VideoOSD` / `MusicOSD` icon button to crisp spoken labels (`Play or Pause`, `Stop`, `Subtitles`, `Channels`, `TV Guide`, `Seek bar`, etc.).
+- **Dedicated Accessible Media Player (`Ctrl+Shift+M`):** Clean, spoken playback interface with real Audio & Subtitle track pickers, ±10s/±30s/±5m seek, live volume presets & mute, Live TV channel up/down, and Smart Subtitle Reader controls.
+- **EPG Reminder Alerts:** Schedule reminders for upcoming Live TV programs directly from Channel Finder; announces 5 minutes before start with a one-key *Switch now* prompt.
+- **Dead-Stream Health Checker:** Quietly tests HTTP/HTTPS streams with bounded concurrency and SSRF guards (blocks loopback/link-local targets), caches results, and lets you hide offline/broken channels in Channel Finder.
+- **Quick Channel Zapping Profiles:** Create, manage, and browse custom named channel lists (e.g., *Morning News*, *Music*, *Kids*) right inside the Hub.
+- **Smart Subtitle Reader with Volume Ducking:** Optional mode that reads external `.srt`/`.vtt` subtitles synced to playback and gently ducks media volume while speaking (restoring volume automatically afterward).
+- **Backup & Restore:** Export and restore all Favorites, Recents, zapping profiles, EPG reminders, health cache, and settings in a single validated JSON file.
+
+---
+
 ## v2.1.0 — 2026-12-31
 
 ### What's New

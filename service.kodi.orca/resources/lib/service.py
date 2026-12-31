@@ -1,4 +1,4 @@
-"""Kodi service entrypoint with CC0 earcon sounds and in-process hot-reload updater."""
+"""Kodi service entrypoint: screen reader, Access Hub, reminders, subtitles & hot-reload updater."""
 
 from __future__ import annotations
 
@@ -18,14 +18,16 @@ import xbmcaddon  # type: ignore[import-not-found]
 import xbmcvfs  # type: ignore[import-not-found]
 
 import __init__ as pkg_meta
-from access_hub import open_access_hub
+from access_hub import open_access_hub, open_accessible_player
 from addon_manager import open_addon_manager
 from backends.manager import SpeechManager
-from channel_finder import open_channel_search
+from channel_finder import ChannelEntry, open_channel_search, play_channel
+from epg_reminders import pop_due_reminders
 from keymap_manager import install_keymap, remove_keymap
 from reader import KodiReader
 from settings import load_settings
 from sounds import SoundPlayer
+from subtitle_reader import SmartSubtitleReader
 from updater import (
     download_and_install_update,
     fetch_latest_release,
@@ -37,6 +39,7 @@ ADDON_ID = "service.kodi.orca"
 HELP_TEXT = (
     "Kodi Access shortcuts. "
     "Control Shift H opens Kodi Access Hub. "
+    "Control Shift M opens Accessible Media Player. "
     "Control Shift G searches Live TV channels. "
     "Control Shift A opens Accessible Add-on Manager. "
     "F12 toggles speech. "
@@ -63,6 +66,10 @@ _RELOADABLE_MODULES = (
     "sounds",
     "updater",
     "kodi_rpc",
+    "stream_health",
+    "epg_reminders",
+    "subtitle_reader",
+    "backup_restore",
     "channel_finder",
     "addon_manager",
     "access_hub",
@@ -77,6 +84,8 @@ _RELOADABLE_MODULES = (
 )
 
 _MAX_CONSECUTIVE_POLL_ERRORS = 5
+_REMINDER_CHECK_INTERVAL_SEC = 10.0
+_SUBTITLE_POLL_INTERVAL_SEC = 0.2
 
 
 class _KodiLogHandler(logging.Handler):
@@ -121,12 +130,11 @@ class KodiOrcaService(xbmc.Monitor):
         )
         self._update_state_path = os.path.join(self._profile_dir, "update_state.json")
         self._channels_state_path = os.path.join(self._profile_dir, "channels.json")
+        self._reminders_path = os.path.join(self._profile_dir, "reminders.json")
+        self._health_cache_path = os.path.join(self._profile_dir, "stream_health.json")
         self._iptv_data_dir = xbmcvfs.translatePath(
             "special://userdata/addon_data/pvr.iptvsimple/"
         )
-        self._sleep_deadline: float | None = None
-        self._sleep_warned = False
-        self._dialog_open = False
 
         self._settings = load_settings(self._addon)
         _configure_logging(self._settings.debug_logging)
@@ -144,6 +152,11 @@ class KodiOrcaService(xbmc.Monitor):
             speak=self._speech.speak,
             settings=self._settings,
         )
+        self._subtitles = SmartSubtitleReader(
+            speak=self._speech.speak,
+            enabled=self._settings.subtitle_reader,
+            duck_volume=self._settings.subtitle_duck_volume,
+        )
         self._sync_keymap()
 
         self._update_lock = threading.Lock()
@@ -151,6 +164,11 @@ class KodiOrcaService(xbmc.Monitor):
         self._pending_reload_version: str | None = None
         self._manual_reload_requested = False
         self._consecutive_poll_errors = 0
+        self._sleep_deadline: float | None = None
+        self._sleep_warned = False
+        self._dialog_open = False
+        self._next_reminder_check = time.monotonic() + 5.0
+        self._next_subtitle_tick = 0.0
         # Always check once shortly after Kodi opens (uses ETag so 304 is instant and free)
         self._startup_check_pending = True
         self._next_update_check = time.monotonic() + 3.0
@@ -242,11 +260,7 @@ class KodiOrcaService(xbmc.Monitor):
                 self._checking_update = False
 
     def _hot_reload_reader(self, new_version: str | None = None) -> None:
-        """Restart the screen reader in-process without restarting Kodi.
-
-        Imports and validates all updated modules BEFORE tearing down the
-        currently running speech manager, so a failed import keeps speech alive.
-        """
+        """Restart the screen reader in-process without restarting Kodi."""
         label = f"version {new_version}" if new_version else "current version"
         self._logger.info("Hot-reloading screen reader (%s)", label)
 
@@ -260,6 +274,8 @@ class KodiOrcaService(xbmc.Monitor):
             new_keymap_mod = importlib.import_module("keymap_manager")
             new_sounds_mod = importlib.import_module("sounds")
             new_updater_mod = importlib.import_module("updater")
+            new_reminders_mod = importlib.import_module("epg_reminders")
+            new_subtitles_mod = importlib.import_module("subtitle_reader")
             new_channels_mod = importlib.import_module("channel_finder")
             new_addons_mod = importlib.import_module("addon_manager")
             new_hub_mod = importlib.import_module("access_hub")
@@ -268,17 +284,16 @@ class KodiOrcaService(xbmc.Monitor):
             new_addon = xbmcaddon.Addon(ADDON_ID)
             new_settings = new_settings_mod.load_settings(new_addon)
         except Exception:
-            # Restore previous working modules so the running reader stays intact
             for mod_name in _RELOADABLE_MODULES:
                 sys.modules.pop(mod_name, None)
             sys.modules.update(backup_modules)
             raise
 
+        self._subtitles.close()
         self._sounds.play("off")
         self._speech.stop()
         self._speech.close()
 
-        # Refresh all module-level references so subsequent updates use new code
         globals()["load_settings"] = new_settings_mod.load_settings
         globals()["install_keymap"] = new_keymap_mod.install_keymap
         globals()["remove_keymap"] = new_keymap_mod.remove_keymap
@@ -287,9 +302,14 @@ class KodiOrcaService(xbmc.Monitor):
         globals()["download_and_install_update"] = new_updater_mod.download_and_install_update
         globals()["format_whats_new"] = new_updater_mod.format_whats_new
         globals()["should_check_now"] = new_updater_mod.should_check_now
+        globals()["pop_due_reminders"] = new_reminders_mod.pop_due_reminders
+        globals()["SmartSubtitleReader"] = new_subtitles_mod.SmartSubtitleReader
+        globals()["ChannelEntry"] = new_channels_mod.ChannelEntry
+        globals()["play_channel"] = new_channels_mod.play_channel
         globals()["open_channel_search"] = new_channels_mod.open_channel_search
         globals()["open_addon_manager"] = new_addons_mod.open_addon_manager
         globals()["open_access_hub"] = new_hub_mod.open_access_hub
+        globals()["open_accessible_player"] = new_hub_mod.open_accessible_player
         globals()["pkg_meta"] = importlib.import_module("__init__")
         globals()["SpeechManager"] = new_manager_mod.SpeechManager
         globals()["KodiReader"] = new_reader_mod.KodiReader
@@ -313,6 +333,11 @@ class KodiOrcaService(xbmc.Monitor):
             speak=self._speech.speak,
             settings=self._settings,
         )
+        self._subtitles = new_subtitles_mod.SmartSubtitleReader(
+            speak=self._speech.speak,
+            enabled=self._settings.subtitle_reader,
+            duck_volume=self._settings.subtitle_duck_volume,
+        )
         self._sync_keymap()
         self._schedule_next_update()
         self._sounds.play("on")
@@ -328,39 +353,23 @@ class KodiOrcaService(xbmc.Monitor):
                 interrupt=True,
             )
 
-    def _announce_status(self) -> None:
-        backend = self._speech.active_backend_name or self._settings.backend
-        sounds_state = "on" if self._settings.play_sounds else "off"
-        upd_state = "on" if self._settings.auto_update else "off"
-        msg = (
-            f"Kodi Orca Reader version {self._version}, "
-            f"backend {backend}, "
-            f"poll {self._settings.poll_interval_ms} milliseconds, "
-            f"sounds {sounds_state}, "
-            f"auto update {upd_state}"
-        )
-        self._speech.speak(msg, interrupt=True)
+    def _set_bool_setting(self, key: str, value: bool) -> None:
+        try:
+            self._addon.setSetting(key, "true" if value else "false")
+        except Exception:
+            pass
+        setattr(self._settings, key, value)
 
-    def onSettingsChanged(self) -> None:  # noqa: N802
-        self._settings = load_settings(self._addon)
-        _configure_logging(self._settings.debug_logging)
-        self._sounds.enabled = self._settings.play_sounds
-        self._speech.configure(
-            self._settings.backend,
-            self._settings.speech_rate,
-            punctuation=self._settings.punctuation,
-        )
-        self._reader.update_settings(self._settings)
-        self._sync_keymap()
-        self._schedule_next_update()
-        self._logger.info(
-            "Settings reloaded (enabled=%s, backend=%s, poll=%sms, sounds=%s, auto_update=%s)",
-            self._settings.enabled,
-            self._settings.backend,
-            self._settings.poll_interval_ms,
-            self._settings.play_sounds,
-            self._settings.auto_update,
-        )
+    def _on_toggle_hide_dead(self, enabled: bool) -> None:
+        self._set_bool_setting("hide_dead_channels", enabled)
+
+    def _on_toggle_subtitle_reader(self, enabled: bool) -> None:
+        self._set_bool_setting("subtitle_reader", enabled)
+        self._subtitles.set_enabled(enabled)
+
+    def _on_toggle_subtitle_duck(self, enabled: bool) -> None:
+        self._set_bool_setting("subtitle_duck_volume", enabled)
+        self._subtitles.duck_volume = enabled
 
     def _set_sleep_timer(self, minutes: int) -> None:
         with self._update_lock:
@@ -395,7 +404,34 @@ class KodiOrcaService(xbmc.Monitor):
         elif remaining <= 60 and not warned:
             with self._update_lock:
                 self._sleep_warned = True
-            self._speech.speak("Sleep timer: one minute remaining", interrupt=False, important=True)
+            self._speech.speak(
+                "Sleep timer: one minute remaining", interrupt=False, important=True
+            )
+
+    def _check_epg_reminders(self) -> None:
+        due = pop_due_reminders(self._reminders_path)
+        for rem in due:
+            mins = max(0, int((rem.start_ts - time.time() + 59) // 60))
+            when_str = f"in {mins} minutes" if mins > 1 else "now"
+            msg = f"Reminder: {rem.title} on {rem.channel_name} starts {when_str}."
+            self._sounds.play("update")
+            self._speech.speak(msg, interrupt=False, important=True)
+
+            def _prompt(r=rem, m=msg) -> None:
+                import xbmcgui  # type: ignore[import-not-found]
+
+                if xbmcgui.Dialog().yesno(
+                    "Live TV Reminder",
+                    f"{m}\nSwitch to {r.channel_name} now?",
+                    nolabel="Dismiss",
+                    yeslabel="Switch now",
+                ):
+                    play_channel(
+                        ChannelEntry(label=r.channel_name, channel_id=r.channel_id),
+                        state_path=self._channels_state_path,
+                    )
+
+            self._run_dialog_async(_prompt)
 
     def _run_dialog_async(self, fn) -> None:
         with self._update_lock:
@@ -414,6 +450,36 @@ class KodiOrcaService(xbmc.Monitor):
                     self._dialog_open = False
 
         threading.Thread(target=_worker, name="kodi-access-ui", daemon=True).start()
+
+    def _announce_status(self) -> None:
+        backend = self._speech.active_backend_name or self._settings.backend
+        sounds_state = "on" if self._settings.play_sounds else "off"
+        upd_state = "on" if self._settings.auto_update else "off"
+        sub_state = "on" if self._settings.subtitle_reader else "off"
+        msg = (
+            f"Kodi Access version {self._version}, "
+            f"backend {backend}, "
+            f"poll {self._settings.poll_interval_ms} milliseconds, "
+            f"sounds {sounds_state}, "
+            f"subtitle reader {sub_state}, "
+            f"auto update {upd_state}"
+        )
+        self._speech.speak(msg, interrupt=True)
+
+    def onSettingsChanged(self) -> None:  # noqa: N802
+        self._settings = load_settings(self._addon)
+        _configure_logging(self._settings.debug_logging)
+        self._sounds.enabled = self._settings.play_sounds
+        self._speech.configure(
+            self._settings.backend,
+            self._settings.speech_rate,
+            punctuation=self._settings.punctuation,
+        )
+        self._reader.update_settings(self._settings)
+        self._subtitles.set_enabled(self._settings.subtitle_reader)
+        self._subtitles.duck_volume = self._settings.subtitle_duck_volume
+        self._sync_keymap()
+        self._schedule_next_update()
 
     def _dispatch_command(self, cmd: str) -> None:
         if cmd == "TOGGLE_ON_OFF":
@@ -475,12 +541,36 @@ class KodiOrcaService(xbmc.Monitor):
         elif cmd == "ACCESS_HUB":
             self._run_dialog_async(
                 lambda: open_access_hub(
+                    profile_dir=self._profile_dir,
                     state_path=self._channels_state_path,
+                    reminders_path=self._reminders_path,
+                    health_cache_path=self._health_cache_path,
                     iptv_data_dir=self._iptv_data_dir,
+                    addon=self._addon,
+                    version=self._version,
+                    hide_dead_channels=self._settings.hide_dead_channels,
+                    subtitle_reader_enabled=self._settings.subtitle_reader,
+                    subtitle_duck_enabled=self._settings.subtitle_duck_volume,
+                    subtitle_status=self._subtitles.status,
+                    on_toggle_hide_dead=self._on_toggle_hide_dead,
+                    on_toggle_subtitle_reader=self._on_toggle_subtitle_reader,
+                    on_toggle_subtitle_duck=self._on_toggle_subtitle_duck,
+                    on_backup_restored=self.onSettingsChanged,
                     speak=self._speech.speak,
                     set_sleep_timer=self._set_sleep_timer,
                     sleep_remaining_minutes=self._sleep_remaining_minutes,
                     on_command=self._dispatch_command,
+                )
+            )
+        elif cmd == "MEDIA_PLAYER":
+            self._run_dialog_async(
+                lambda: open_accessible_player(
+                    speak=self._speech.speak,
+                    subtitle_reader_enabled=self._settings.subtitle_reader,
+                    subtitle_duck_enabled=self._settings.subtitle_duck_volume,
+                    on_toggle_subtitle_reader=self._on_toggle_subtitle_reader,
+                    on_toggle_subtitle_duck=self._on_toggle_subtitle_duck,
+                    subtitle_status=self._subtitles.status,
                 )
             )
         elif cmd == "CHANNEL_SEARCH":
@@ -488,6 +578,9 @@ class KodiOrcaService(xbmc.Monitor):
                 lambda: open_channel_search(
                     state_path=self._channels_state_path,
                     iptv_data_dir=self._iptv_data_dir,
+                    reminders_path=self._reminders_path,
+                    health_cache_path=self._health_cache_path,
+                    hide_dead=self._settings.hide_dead_channels,
                     speak=self._speech.speak,
                 )
             )
@@ -508,7 +601,7 @@ class KodiOrcaService(xbmc.Monitor):
 
     def run(self) -> None:
         self._logger.info(
-            "Starting Kodi Orca Screen Reader v%s (enabled=%s, backend=%s, poll=%sms)",
+            "Starting Kodi Access v%s (enabled=%s, backend=%s, poll=%sms)",
             self._version,
             self._settings.enabled,
             self._settings.backend,
@@ -517,7 +610,7 @@ class KodiOrcaService(xbmc.Monitor):
         if self._settings.enabled:
             self._sounds.play("on")
             if self._settings.announce_startup:
-                self._speech.speak("Kodi Orca Reader ready", interrupt=False)
+                self._speech.speak("Kodi Access ready", interrupt=False)
 
         while not self.abortRequested():
             pending_ver = None
@@ -537,12 +630,27 @@ class KodiOrcaService(xbmc.Monitor):
                     self._logger.exception("Hot-reload failed: %s", exc)
                     self._sounds.play("error")
 
-            if self._settings.auto_update and time.monotonic() >= self._next_update_check:
+            now = time.monotonic()
+            if self._settings.auto_update and now >= self._next_update_check:
                 is_startup = self._startup_check_pending
                 self._startup_check_pending = False
                 self._start_update_check(manual=False, force=is_startup)
 
             self._check_sleep_timer()
+
+            if now >= self._next_reminder_check:
+                self._next_reminder_check = now + _REMINDER_CHECK_INTERVAL_SEC
+                try:
+                    self._check_epg_reminders()
+                except Exception as exc:
+                    self._logger.debug("Reminder check failed: %s", exc)
+
+            if self._settings.subtitle_reader and now >= self._next_subtitle_tick:
+                self._next_subtitle_tick = now + _SUBTITLE_POLL_INTERVAL_SEC
+                try:
+                    self._subtitles.tick()
+                except Exception as exc:
+                    self._logger.debug("Subtitle tick failed: %s", exc)
 
             try:
                 self._reader.poll()
@@ -558,7 +666,8 @@ class KodiOrcaService(xbmc.Monitor):
             if self.waitForAbort(delay_sec):
                 break
 
-        self._logger.info("Stopping Kodi Orca Screen Reader")
+        self._logger.info("Stopping Kodi Access")
+        self._subtitles.close()
         self._sounds.play("off")
         self._speech.close()
 

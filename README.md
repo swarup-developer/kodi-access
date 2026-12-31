@@ -4,8 +4,11 @@ A fast, complete accessibility suite for **Kodi on Linux**. It reads everything 
 
 ## What's Inside
 
-- **Kodi Access Hub (`Ctrl + Shift + H` or from Add-ons):** One clean menu for Live TV, Add-ons, Movies & Music, Playback Controls, Sleep Timer, and Reader Settings.
-- **Accessible Live TV Channel Finder (`Ctrl + Shift + G`):** Search your configured channels by name, number, category, or airing show; filter by category; save **Favorites** and view **Recents**; and read Now & Next guide details. *(Uses your own authorized PVR/M3U playlist — no unauthorized streams are bundled.)*
+- **Accessible Media Player (`Ctrl + Shift + M`):** Fullscreen playback no longer reads background channel lists, Estuary OSD icon buttons are cleanly named, and you get one-key Audio/Subtitle pickers, ±10s/±30s/±5m seek, volume presets, channel zapping, and Smart Subtitle Reader controls.
+- **Kodi Access Hub (`Ctrl + Shift + H` or from Add-ons):** One clean menu for Live TV, Add-ons, Movies & Music, Playback Controls, Sleep Timer, Backup & Restore, and Reader Settings.
+- **Accessible Live TV Channel Finder (`Ctrl + Shift + G`):** Search your configured channels by name, number, category, or airing show; filter by category; save **Favorites**, **Recents**, and custom **Quick Channel Zapping Profiles** (*Morning News*, *Music*, *Kids*); set **EPG Reminder Alerts** (5-minute heads-up + one-key switch); and run the **Dead-Stream Health Checker** to hide offline channels. *(Uses your own authorized PVR/M3U playlist — no unauthorized streams are bundled.)*
+- **Smart Subtitle Reader (optional):** Speaks external `.srt`/`.vtt` subtitles in sync with playback and gently ducks media volume while reading.
+- **Backup & Restore:** Export/import Favorites, Recents, zapping profiles, reminders, health cache, and settings in one JSON file.
 - **Accessible Add-on Manager (`Ctrl + Shift + A`):** Browse, search, enable/disable, open, configure, view details, install from ZIP, open repositories, and check for add-on updates through flat, spoken menus.
 - **Media Search & Continue Watching:** Find movies and songs quickly and resume unfinished videos in one click.
 - **Now Playing Controls & Sleep Timer:** Jump ±30s / ±5m, switch audio/subtitle tracks, or set a 15–60 minute Sleep Timer with a 1-minute warning.
@@ -38,6 +41,7 @@ cd kodi-access
 | Keys | What It Does |
 |---|---|
 | `Ctrl + Shift + H` | Open **Kodi Access Hub** |
+| `Ctrl + Shift + M` | Open **Accessible Media Player** |
 | `Ctrl + Shift + G` | Search Live TV channels |
 | `Ctrl + Shift + A` | Open Accessible Add-on Manager |
 | `F12` | Turn screen reader on or off |

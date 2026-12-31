@@ -97,8 +97,56 @@ _CONTROL_FOCUS_DIALOG_COND = (
 
 _INFO_DIALOG_COND = _CONTROL_FOCUS_DIALOG_COND
 
+_FULLSCREEN_PLAYER_COND = (
+    "Window.IsActive(fullscreenvideo)"
+    " | Window.IsActive(fullscreenlivetv)"
+    " | Window.IsActive(fullscreenradio)"
+    " | Window.IsActive(visualisation)"
+)
+
+_OSD_DIALOG_COND = (
+    "Window.IsActive(videoosd)"
+    " | Window.IsActive(musicosd)"
+    " | Window.IsActive(gameosd)"
+)
+
+# Kodi 21 Estuary VideoOSD.xml / MusicOSD.xml use icon-only buttons with empty <label>
+_OSD_BUTTON_LABELS: dict[str, str] = {
+    "600": "Previous",
+    "601": "Rewind",
+    "602": "Play or Pause",
+    "603": "Stop",
+    "606": "Fast forward",
+    "607": "Next",
+    "608": "Record",
+    "804": "Video menu",
+    "70040": "Channels",
+    "70041": "TV Guide",
+    "70042": "Video playlist",
+    "70043": "Info",
+    "70044": "Bookmarks",
+    "70045": "Teletext",
+    "70046": "Subtitles",
+    "70047": "3D settings",
+    "70048": "Settings",
+    "70050": "Radio RDS info",
+    "70051": "Music playlist",
+    "70052": "Rating",
+    "70053": "Repeat",
+    "70054": "Shuffle",
+    "70055": "Lyrics",
+    "87": "Seek bar",
+}
+
 _ACTIVE_OVERLAY_COND = (
     "Player.HasMedia"
+    " | Window.IsActive(fullscreenvideo)"
+    " | Window.IsActive(fullscreenlivetv)"
+    " | Window.IsActive(fullscreenradio)"
+    " | Window.IsActive(visualisation)"
+    " | Window.IsActive(videoosd)"
+    " | Window.IsActive(musicosd)"
+    " | Window.IsActive(gameosd)"
     " | Window.IsActive(notification)"
     " | Window.IsActive(progressdialog)"
     " | Window.IsActive(extendedprogressdialog)"
@@ -625,6 +673,8 @@ class KodiReader:
         vk_active = False
         in_info_dialog = False
         in_filebrowser = False
+        in_osd = False
+        in_fullscreen_player = False
 
         if overlay_active:
             self._check_notification()
@@ -636,6 +686,8 @@ class KodiReader:
                 return
             in_info_dialog = self._vis(_INFO_DIALOG_COND)
             in_filebrowser = self._vis("Window.IsActive(filebrowser)")
+            in_osd = self._vis(_OSD_DIALOG_COND)
+            in_fullscreen_player = self._vis(_FULLSCREEN_PLAYER_COND)
         else:
             self._last_notification_sig = ""
             self._last_progress_value = None
@@ -665,8 +717,10 @@ class KodiReader:
             self._prev_ctrl_sig = ("", "")
             self._prev_item_sig = ("", "")
             self._last_empty_win = ""
-            folder_name = self._info("Container.FolderName")
-            if self._vis("Window.IsActive(weather)"):
+            if in_fullscreen_player and not in_osd:
+                # Don't announce stale underlying folder names when entering fullscreen playback
+                window_announcement = ""
+            elif self._vis("Window.IsActive(weather)"):
                 weather_summary = join_parts(
                     self._info("Weather.Location"),
                     self._info("Weather.Conditions"),
@@ -674,6 +728,7 @@ class KodiReader:
                 )
                 window_announcement = join_parts(window_name, weather_summary)
             else:
+                folder_name = self._info("Container.FolderName")
                 window_announcement = join_parts(window_name, folder_name)
 
         dialog_sig, dialog_text = self._read_dialog_announcement()
@@ -685,6 +740,40 @@ class KodiReader:
                 # Speak the active dialog heading/body directly without appending stale background window name
                 window_announcement = dialog_text
                 self._last_focus_key = ()
+
+        # Dedicated VideoOSD / MusicOSD handling: Estuary icon buttons have empty labels
+        if in_osd and not in_info_dialog:
+            osd_label = ctrl_label or _OSD_BUTTON_LABELS.get(ctrl_id, "")
+            if osd_label:
+                if ctrl_id == "601" and self._vis("Player.Paused"):
+                    osd_label = "Play"
+                elif ctrl_id == "606" and self._vis("Player.Paused"):
+                    osd_label = "Play"
+                elif ctrl_id == "608" and self._vis("PVR.IsRecordingPlayingChannel"):
+                    osd_label = "Stop recording"
+            osd_key = ("osd", ctrl_id, osd_label)
+            if osd_key != self._last_focus_key:
+                self._last_focus_key = osd_key
+                if window_announcement and osd_label:
+                    self._speak(join_parts(window_announcement, osd_label), interrupt=True)
+                elif osd_label:
+                    self._speak(osd_label, interrupt=True)
+                elif window_announcement:
+                    self._speak(window_announcement, interrupt=True)
+            elif window_announcement:
+                self._speak(window_announcement, interrupt=True)
+            return
+
+        # Fullscreen media player without OSD or modal dialog: suppress stale
+        # background channel/list items completely!
+        if (
+            in_fullscreen_player
+            and not in_info_dialog
+            and not in_filebrowser
+            and not dialog_sig
+        ):
+            self._last_focus_key = ("fullscreen",)
+            return
 
         focus_key, focus_text, item_label = self._build_focus_text(
             ctrl_id,

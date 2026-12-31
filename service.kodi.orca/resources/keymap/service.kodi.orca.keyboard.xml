@@ -2,6 +2,7 @@
   <global>
     <keyboard>
       <h mod="ctrl,shift">NotifyAll(service.kodi.orca,ACCESS_HUB)</h>
+      <m mod="ctrl,shift">NotifyAll(service.kodi.orca,MEDIA_PLAYER)</m>
       <g mod="ctrl,shift">NotifyAll(service.kodi.orca,CHANNEL_SEARCH)</g>
       <a mod="ctrl,shift">NotifyAll(service.kodi.orca,ADDON_MANAGER)</a>
       <f12>NotifyAll(service.kodi.orca,TOGGLE_ON_OFF)</f12>

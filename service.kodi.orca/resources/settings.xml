@@ -143,6 +143,25 @@
         </setting>
       </group>
     </category>
+    <category id="media" label="30009" help="">
+      <group id="1" label="30017">
+        <setting id="hide_dead_channels" type="boolean" label="30050" help="">
+          <level>0</level>
+          <default>false</default>
+          <control type="toggle"/>
+        </setting>
+        <setting id="subtitle_reader" type="boolean" label="30051" help="">
+          <level>0</level>
+          <default>false</default>
+          <control type="toggle"/>
+        </setting>
+        <setting id="subtitle_duck_volume" type="boolean" label="30052" help="">
+          <level>0</level>
+          <default>true</default>
+          <control type="toggle"/>
+        </setting>
+      </group>
+    </category>
     <category id="updates" label="30007" help="">
       <group id="1" label="30008">
         <setting id="auto_update" type="boolean" label="30045" help="">
